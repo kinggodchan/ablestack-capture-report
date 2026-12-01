@@ -1,0 +1,8 @@
+/site.json
+/site.*.json
+/output/
+/evidence/
+/selftest-output/
+__pycache__/
+*.pyc
+.DS_Store

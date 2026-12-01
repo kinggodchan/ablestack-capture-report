@@ -1,0 +1,41 @@
+{
+  "project": "현장명 입력",
+  "deployment_type": "vm",
+  "timeout_seconds": 45,
+  "accounts": {
+    "cockpit": {
+      "username": "cube-admin",
+      "password": "CHANGE_ME"
+    },
+    "mold": {
+      "username": "admin",
+      "password": "CHANGE_ME"
+    },
+    "wall": {
+      "username": "admin",
+      "password": "CHANGE_ME"
+    }
+  },
+  "hosts": [
+    {
+      "name": "Cube 01",
+      "ip": "192.0.2.11"
+    },
+    {
+      "name": "Cube 02",
+      "ip": "192.0.2.12"
+    }
+  ],
+  "services": {
+    "mold": {
+      "name": "Mold 대시보드",
+      "url": "http://192.0.2.30:8080/client/"
+    },
+    "wall": {
+      "name": "Wall 종합 대시보드",
+      "url": "https://192.0.2.30:8081/",
+      "settle_seconds": 4,
+      "login_url": "https://192.0.2.30:8081/login"
+    }
+  }
+}

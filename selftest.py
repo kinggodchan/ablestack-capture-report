@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""로컬 시험 페이지와 실제 브라우저로 로그인, 캡처, PPTX 생성을 검증합니다."""
+import argparse
+from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import re
+import socket
+import struct
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+import zlib
+
+NAMES = {"cube1": "Cube 01", "cube2": "Cube 02", "cube3": "Cube 03",
+         "glue": "Glue", "mold": "Mold", "wall": "Wall"}
+MARKERS = {
+    "cockpit": '<p id="system_information_os_text">운영체제 상태 표시 완료</p>',
+    "glue": '<div id="test-glue">스토리지 상태 표시 완료</div>',
+    "mold": '<div class="dashboard-card">클라우드 상태 표시 완료</div>',
+    "wall": '<article data-testid="Panel content"><h2>호스트 현황</h2><canvas width="544" height="145"></canvas></article>',
+}
+READY_RGB = (19, 108, 74)
+STYLE = """body{margin:0;background:#eef4f6;color:#153549;font:23px sans-serif}
+header{padding:28px 5%;background:#163b50;color:white}main{margin:5% 8%;padding:40px;background:white}
+h1{font-size:42px}label{display:block;margin:15px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+#complete{position:fixed;left:0;top:0;width:24px;height:24px;background:rgb(19,108,74)}"""
+
+
+def handler_for(password, token):
+    class Demo(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def html(self, body):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(('<!doctype html><html lang="ko"><meta charset="utf-8">'
+                              '<title>로컬 기능 시험</title><style>' + STYLE + '</style>' + body + '</html>').encode())
+
+        def redirect(self, url, cookie=None):
+            self.send_response(303)
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
+            self.send_header("Location", url)
+            self.end_headers()
+
+        def do_GET(self):
+            parts = urlsplit(self.path)
+            route = parts.path.strip("/").split("/")
+            if len(route) != 2 or route[0] not in NAMES:
+                self.send_error(404)
+                return
+            service, page = route
+            cockpit = service.startswith("cube")
+            if self.headers.get("Cookie") != f"demo={token}":
+                self.login(service, cockpit, "failed" in parse_qs(parts.query))
+                return
+            if page == "landing":
+                self.html('<header>ABLESTACK 로컬 기능 시험</header><main>인증 완료</main>')
+                return
+            if cockpit and page in {"view", "stalled", "ablestack", "standalone"}:
+                # 상위 문서의 미리보기는 캡처 대상으로 지정한 프레임의 준비를 대신할 수 없습니다.
+                self.html(f'<iframe id="dashboard" src="/{service}/frame-{page}"></iframe>'
+                          '<p id="system_information_os_text">상위 문서 미리보기</p>')
+                return
+            self.dashboard(service, cockpit, page)
+
+        def login(self, service, cockpit, failed):
+            user, secret, submit = ("login-user-input", "login-password-input", "login-button") if cockpit else (
+                "username", "pw", "submit")
+            error = '<p id="login-error-message">로그인 실패</p>' if failed else ""
+            domain = '<label>도메인 <input id="realm" name="domain"></label>' if service == "mold" else ""
+            async_login = """
+<script>
+document.querySelector('form').onsubmit = function(event) {
+  event.preventDefault();
+  const data = new URLSearchParams(new FormData(this));
+  this.style.visibility = 'hidden';
+  setTimeout(async () => {
+    const response = await fetch(this.action, {method: 'POST', body: data});
+    location.assign(response.url);
+  }, 900);
+};
+</script>
+""" if service == "wall" else ""
+            self.html(f'<main>{error}<form method="post" action="/{service}/login">'
+                      f'<label>아이디 <input id="{user}" name="username" type="text"></label>'
+                      f'<label>비밀번호 <input id="{secret}" name="password" type="password"></label>'
+                      f'{domain}<button id="{submit}" type="submit">로그인</button></form></main>{async_login}')
+
+        def dashboard(self, service, cockpit, page):
+            marker = MARKERS["cockpit" if cockpit else service]
+            name = escape(NAMES[service])
+            if page == "frame-stalled":
+                self.html(f'<header>{name}</header><main style="margin-top:200vh">{marker}</main>')
+                return
+            placeholder = ('<article data-testid="Panel content">패널 로딩 중</article>' if service == "wall"
+                           else '<span aria-busy="true">상태 로딩 중</span>')
+            if page in {"frame-ablestack", "frame-standalone"}:
+                # 현재 main.html과 showRibbon()의 초기 안내 및 갱신 뒤 DOM을 재현합니다.
+                placeholder = '<div id="main-ribbon-description"><p>가상어플라이언스 상태를 확인 중입니다.</p></div>'
+                if page == "frame-ablestack":
+                    placeholder += '<div id="cccs-status">Health Err</div>'
+                marker = '<div id="main-ribbon-description">가상어플라이언스 상태 요약 표시 완료</div>'
+            self.html(f'<header>ABLESTACK 로컬 기능 시험</header><main><h1>{name}</h1>'
+                      f'<div id="dashboard-content">{placeholder}</div>'
+                      '<p>이 화면은 자동 캡처 기능 시험에 사용합니다.</p></main>'
+                      '<script>setTimeout(() => {'
+                      'document.querySelector("#dashboard-content").innerHTML = '
+                      f'{json.dumps(marker + "<i id=complete></i>", ensure_ascii=False)};'
+                      'const chart = document.querySelector("canvas");'
+                      'if (chart) {'
+                      ' const ctx = chart.getContext("2d"); ctx.strokeStyle = "#25845d"; ctx.lineWidth = 4;'
+                      ' ctx.beginPath(); ctx.moveTo(12,120); ctx.lineTo(130,70); ctx.lineTo(252,95);'
+                      ' ctx.lineTo(378,45); ctx.lineTo(517,24); ctx.stroke(); }'
+                      '}, 900);</script>')
+
+        def do_POST(self):
+            service = urlsplit(self.path).path.strip("/").split("/")[0]
+            data = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode())
+            good = (data.get("username") == ["demo"] and data.get("password") == [password] and
+                    (service != "mold" or data.get("domain") == ["test"]))
+            if good:
+                self.redirect(f"/{service}/landing", f"demo={token}; HttpOnly; SameSite=Strict; Path=/{service}/")
+            else:
+                self.redirect(f"/{service}/login?failed=1")
+
+    return Demo
+
+
+def first_pixel(image):
+    """시험 페이지 좌상단의 준비 표시를 PNG의 첫 픽셀에서 확인합니다."""
+    depth, color = image[24:26]
+    if depth != 8 or color not in {2, 6}:
+        raise AssertionError("시험 PNG의 픽셀 형식을 확인합니다.")
+    data = bytearray()
+    i = 8
+    while i < len(image):
+        size, chunk = struct.unpack(">I4s", image[i:i+8])
+        if chunk == b"IDAT":
+            data.extend(image[i+8:i+8+size])
+        i += size + 12
+    return tuple(zlib.decompress(data)[1:4])
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def verify_run(folder, expected, secret_values, with_evidence):
+    result = (folder / "results.json").read_text(encoding="utf-8")
+    rows = json.loads(result)["targets"]
+    check(len(rows) == len(expected), "결과 대상 수가 다릅니다.")
+    good = 0
+    for row, (name, reason) in zip(rows, expected):
+        check(row["name"] == name and row["time"].endswith("KST"), f"{name} 결과 또는 시각 누락")
+        check(row["service_health"] == "unverified", f"{name} 서비스 상태와 캡처 상태 혼용")
+        if reason:
+            check(row["status"] == "failed" and reason in row["reason"] and "png" not in row,
+                  f"{name} 실패 사유 불일치")
+        else:
+            check(row["status"] == "success", f"{name} 캡처 실패")
+            good += 1
+            image = (folder / row["png"]).read_bytes()
+            check(first_pixel(image) == READY_RGB, f"{name} 로딩 완료 전에 캡처함")
+
+    check(len(list((folder / "screenshots").glob("*.png"))) == good, "원본 PNG 수 불일치")
+    check(all(secret not in result for secret in secret_values), "results.json에 인증 정보가 포함됨")
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+          "p": "http://schemas.openxmlformats.org/presentationml/2006/main"}
+    with ZipFile(folder / "report.pptx") as deck:
+        check(deck.testzip() is None, "PPTX 압축 검사 실패")
+        slides = [name for name in deck.namelist() if re.fullmatch(r"ppt/slides/slide[0-9]+.xml", name)]
+        media = [name for name in deck.namelist() if re.fullmatch(r"ppt/media/capture[0-9]+.png", name)]
+        check(len(slides) == len(rows) + 1 + with_evidence, "PPTX 장수 불일치")
+        check(len(media) == good + with_evidence, "PPTX 내 이미지 수 불일치")
+        for name in deck.namelist():
+            if name.endswith((".xml", ".rels")):
+                contents = deck.read(name).decode("utf-8-sig")
+                check(all(secret not in contents for secret in secret_values), "PPTX에 인증 정보가 포함됨")
+        for index, filename in enumerate(slides, 1):
+            slide = ET.fromstring(deck.read(filename))
+            copy = "\n".join(t.text or "" for t in slide.findall(".//a:t", ns))
+            check("16. 구성 완료 및 기능 테스트" in copy and "{{" not in copy, "보고서 제목 또는 자리표시자 오류")
+            if index == 1:
+                check(f"성공 {good}건" in copy and f"실패 {len(rows)-good}건" in copy, "표지 결과 수 불일치")
+            elif index <= len(rows) + 1:
+                row = rows[index - 2]
+                check(all(row[k] in copy for k in ("name", "endpoint", "time")), "상세 메타데이터 누락")
+                if row["status"] == "failed":
+                    check(row["reason"] in copy, "PPTX에 실패 사유 누락")
+                    continue
+                check("캡처 성공" in copy and "서비스 상태 담당자 확인" in copy, "대시보드 검증 문구 누락")
+            else:
+                check("네트워크 이중화" in copy and "현장 제출 증빙" in copy, "추가 증빙 문구 누락")
+                row = json.loads(result)["verification_evidence"][0]
+            if index > 1:
+                original = (folder / row["png"]).read_bytes()
+                check(deck.read(f"ppt/media/capture{index}.png") == original, "PPTX에 원본 PNG 누락")
+                width, height = struct.unpack(">II", original[16:24])
+                size = slide.find(".//p:pic/p:spPr/a:xfrm/a:ext", ns)
+                check(abs(int(size.attrib["cx"]) / int(size.attrib["cy"]) - width / height) < 0.0001,
+                      "PPTX 이미지 비율 불일치")
+
+
+def scenario_config(case, base, secret, token, unreachable):
+    def target(key):
+        row = {"name": NAMES[key], "url": f"{base}/{key}/view",
+               "login_url": f"{base}/{key}/login", "account": "demo", "settle_seconds": 0}
+        if key.startswith("cube"):
+            row["selectors"] = {"frame": "#dashboard"}
+            if key == "cube2" and case != "hci-errors":
+                menu = "standalone" if case == "standalone" else "ablestack"
+                row["url"] = f"{base}/{key}/{menu}"
+            else:
+                row["ready_text"] = "운영체제 상태 표시 완료"
+        return row
+
+    mode = case if case in {"vm", "standalone"} else "hci"
+    keys = ["cube1", "cube2", "cube3"] if mode == "hci" else ["cube1", "cube2"]
+    if case == "hci-dashboards":
+        keys = []
+    services = (["glue"] if mode == "hci" else []) + ["mold", "wall"]
+    config = {"project": f"로컬 기능 시험 ({case})", "deployment_type": mode, "timeout_seconds": 8,
+              "accounts": {"demo": {"username": "demo", "password": secret},
+                           "bad": {"username": "demo", "password": "wrong"}},
+              "hosts": [target(key) for key in keys],
+              "services": {key: target(key) for key in services}}
+    reasons = {}
+    config["services"]["mold"].update(domain="test", selectors={"domain": "#realm"})
+    config["services"]["wall"].update(url=f"{base}/wall/view?token={token}#target-panel",
+                                      expected_route="/view#target-panel", ready_text="호스트 현황")
+    if "glue" in services:
+        config["services"]["glue"]["selectors"] = {"ready": "#test-glue"}
+    if case == "hci-auth-failure":
+        config["hosts"][1]["account"] = "bad"
+        reasons["cube2"] = "인증 실패"
+    if case == "hci-errors":
+        config["hosts"][0].update(url=unreachable, login_url=unreachable)
+        config["hosts"][1].update(url=f"{base}/cube2/stalled", timeout_seconds=3)
+        del config["hosts"][1]["ready_text"]
+        reasons = {"cube1": "접속 오류", "cube2": "화면 로딩 시간 초과"}
+    return config, [(NAMES[key], reasons.get(key)) for key in keys + services]
+
+
+def main():
+    cases = ["hci", "hci-auth-failure", "vm", "standalone", "hci-dashboards", "hci-errors"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path("selftest-output"))
+    parser.add_argument("--case", choices=cases, action="append", help="지정한 시나리오만 시험합니다.")
+    args = parser.parse_args()
+    password = uuid4().hex + '"\\한글'
+    token = uuid4().hex
+    secrets = [password, token, password[:32]]
+    selected = args.case or cases
+    run_root = args.out / uuid4().hex[:8]
+    source_png = None
+    with (ThreadingHTTPServer(("127.0.0.1", 0), handler_for(password, token)) as server,
+          socket.socket() as unused, TemporaryDirectory() as tmp):
+        unused.bind(("127.0.0.1", 0))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        unreachable = f"http://127.0.0.1:{unused.getsockname()[1]}/"
+        try:
+            for case in selected:
+                config, expected = scenario_config(case, base, password, token, unreachable)
+                with_evidence = case == "hci-errors" and source_png is not None
+                if with_evidence:
+                    config["verification_evidence"] = [{"category": "네트워크 이중화", "name": "포트 상태 화면",
+                                                        "png": str(source_png), "note": "로컬 추가 증빙 시험"}]
+                cfg = Path(tmp) / "demo.json"
+                cfg.write_text(json.dumps(config), encoding="utf-8")
+                output = run_root / case
+                process = subprocess.run([sys.executable, str(Path(__file__).with_name("capture_report.py")),
+                                          str(cfg), "--out", str(output)], capture_output=True, text=True)
+                logs = process.stdout + process.stderr
+                check(all(secret not in logs for secret in secrets), "실행 로그에 인증 정보가 포함됨")
+                print(logs, end="", flush=True)
+                check(process.returncode == int(any(reason for _, reason in expected)), f"{case} 종료 코드 불일치")
+                result = next(output.glob("*/results.json"), None)
+                check(result is not None, f"{case} 결과 파일 누락")
+                verify_run(result.parent, expected, secrets, with_evidence)
+                source_png = next((result.parent / "screenshots").glob("*.png")).resolve()
+                print(f"{case} 기능 시험 통과", flush=True)
+        finally:
+            server.shutdown()
+            thread.join()
+    print(f"전체 기능 시험 통과. 결과 {run_root.resolve()}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (AssertionError, OSError, ValueError) as exc:
+        print(f"기능 시험 실패. {exc}", file=sys.stderr)
+        sys.exit(1)
