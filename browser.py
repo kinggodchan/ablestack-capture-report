@@ -3,19 +3,26 @@ import base64
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
 import time
 from contextlib import contextmanager, suppress
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from config import origin
 
 ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
 USER = 'input[autocomplete="username"],input[name="username"],input[name="user"],input#username,input[type="email"],input[type="text"]'
-WALL_PANELS = ":is([data-testid*='Panel content'],[data-testid*='panel-content'],.panel-content)"
+WALL_PANELS = "[data-testid*='panel content' i], [data-testid*='panel-content' i], [class*='panel-content']"
+WALL_WAIT_FAILURES = {
+    "route": "Wall 대시보드 주소가 일치하지 않습니다. 대시보드 UID와 계정 권한을 확인합니다.",
+    "loading": "Wall 패널 로딩 시간 초과. 대시보드의 데이터 조회 상태를 확인합니다.",
+    "content": "Wall 대시보드는 열렸지만 화면에 렌더링된 패널을 찾지 못했습니다.",
+}
+TERMINAL_FONT_SIZE = round(16 * 1.2)  # Cockpit의 기본 글자 크기는 16px이며 설정은 정수 단위입니다.
 DEFAULTS = {
     "cockpit": {"user": "#login-user-input", "password": "#login-password-input", "submit": "#login-button",
                 # ABLESTACK 메뉴는 초기 안내 문단을 실제 상태 요약으로 바꾼 뒤 캡처합니다.
@@ -23,7 +30,9 @@ DEFAULTS = {
                 "login_error": "#login-error-message"},
     "glue": {"ready": "cd-overview-health-card, cd-overview-storage-card, cd-health, cd-dashboard-v3 cds-tile, cd-dashboard-v3 .card, cd-overview cds-tile, cd-dashboard .card, cd-dashboard-v3 .cds--tile, cd-overview .cds--tile, cd-dashboard .cds--tile"},
     "mold": {"ready": ".capacity-dashboard .ant-statistic, .capacity-dashboard .ant-progress, .dashboard-card"},
-    "wall": {"ready": WALL_PANELS + " :is(canvas, svg[role='img'], table, [role='table'], [data-testid*='stat-panel'])"},
+    "wall": {"ready": WALL_PANELS,
+             "busy": "[class*='panel-loading-bar-container'] > *, [data-testid*='dashboard loading' i], "
+                     "[data-testid*='panel loading' i], [aria-busy='true']:is(section, [data-viz-panel-key])"},
 }
 COMMON = {"user": USER, "password": 'input[type="password"]',
           "submit": 'button[type="submit"],input[type="submit"],button.login-button',
@@ -59,12 +68,594 @@ const [marker, text, busy, password] = arguments;
 return document.readyState === 'complete' && !find(password) && !find(busy) &&
   !!find(marker, onScreen) && (!text || document.body.innerText.includes(text));
 """
+WALL_READY = VISIBLE + r"""
+const [marker, text, busy, custom] = arguments;
+if (document.readyState === 'loading' || find(busy, onScreen)) return 'loading';
+const loadingText = /^(?:(?:panel |dashboard )?loading(?: plugin panel)?|(?:패널 |대시보드 )?(?:로딩 중|불러오는 중))[\s.…]*$/i;
+const visual = 'canvas, svg[role="img"], img, table, [role="table"], [role="grid"]';
+let loadingPanel = false;
+const panel = find(marker, el => {
+  if (!onScreen(el)) return false;
+  if (custom) return true;
+  const content = (el.innerText || '').trim();
+  if (loadingText.test(content)) {
+    loadingPanel = true;
+    return false;
+  }
+  return content || Array.from(el.querySelectorAll(visual)).some(onScreen);
+});
+if (panel && (!text || document.body.innerText.includes(text))) return 'ready';
+return loadingPanel ? 'loading' : 'content';
+"""
+TRAFFIC_ELEMENTS = VISIBLE + """
+const trafficTypes = /^(guest|management|public|storage)$/i;
+const trafficName = (el) => (el.textContent || '').trim().toLowerCase();
+function trafficPanel() {
+  return find('[role="tabpanel"][id$="-panel-traffic.types"]:not([aria-hidden="true"])');
+}
+function trafficPicker(panel) {
+  return Array.from(panel.querySelectorAll('select.traffic-type-select, select#zone-traffic-type')).find(visible);
+}
+function trafficTabs(panel) {
+  return Array.from(panel.querySelectorAll('[role="tab"]')).filter(tab => visible(tab) && trafficTypes.test(trafficName(tab)));
+}
+function trafficLoading(panel) {
+  return Array.from(panel.querySelectorAll('.ant-spin-spinning, [aria-busy="true"]')).some(visible);
+}
+function selectedTrafficPanel(type) {
+  const panel = trafficPanel();
+  if (!panel) return null;
+  const picker = trafficPicker(panel);
+  if (picker) {
+    const query = new URLSearchParams(location.hash.split('?')[1]);
+    const current = query.get('traffic') || picker.options[0]?.value;
+    return picker.value.toLowerCase() === type && current?.toLowerCase() === type ? panel : null;
+  }
+  const tab = trafficTabs(panel).find(el => trafficName(el) === type && el.getAttribute('aria-selected') === 'true');
+  const body = tab && document.getElementById(tab.getAttribute('aria-controls'));
+  return body && panel.contains(body) && visible(body) ? body : null;
+}
+"""
+FIND_TRAFFIC_TYPES = TRAFFIC_ELEMENTS + """
+const panel = trafficPanel();
+if (!panel || trafficLoading(panel)) return null;
+const picker = trafficPicker(panel);
+if (picker) {
+  return {types: Array.from(picker.options).filter(el => !el.disabled && trafficTypes.test(el.value))
+    .map(el => el.value.toLowerCase())};
+}
+const tabs = trafficTabs(panel);
+if (tabs.length || Array.from(panel.querySelectorAll('.ant-empty')).some(visible)) {
+  return {types: tabs.filter(el => el.getAttribute('aria-disabled') !== 'true').map(trafficName)};
+}
+return null;
+"""
+SELECT_TRAFFIC = TRAFFIC_ELEMENTS + """
+const [traffic] = arguments;
+const panel = trafficPanel();
+if (!panel || trafficLoading(panel)) return null;
+const type = traffic.toLowerCase();
+if (selectedTrafficPanel(type)) return 'selected';
+const picker = trafficPicker(panel);
+if (picker) {
+  const option = Array.from(picker.options).find(el => !el.disabled && el.value.toLowerCase() === type);
+  if (!option) return 'missing';
+  picker.value = option.value;
+  picker.dispatchEvent(new Event('change', {bubbles: true}));
+  return 'selecting';
+}
+const tabs = trafficTabs(panel);
+const tab = tabs.find(el => trafficName(el) === type && el.getAttribute('aria-disabled') !== 'true');
+if (!tab) return tabs.length || panel.querySelector('.ant-empty') ? 'missing' : null;
+tab.click();
+return 'selecting';
+"""
+LIST_ELEMENTS = TRAFFIC_ELEMENTS + """
+const [kind, , traffic, trafficTable = 0] = arguments;
+const controls = {
+  mold: {
+    pager: '.ant-pagination',
+    active: '.ant-pagination-item-active, [aria-current="page"]',
+    next: '.ant-pagination-next',
+    rows: '.ant-table [data-row-key], .ant-table-tbody > tr:not(.ant-table-placeholder):not(.ant-table-measure-row)'
+  },
+  glue: {
+    pager: 'cd-table-pagination nav.pagination, cds-pagination .cds--pagination, ibm-pagination .cds--pagination, .datatable-pager',
+    active: '.pagination__page_input, .cds--select__page-number :is(select, input), .pages.active, .pages .active',
+    next: '.pagination__btn_next, .cds--pagination__button--forward, [aria-label="go to next page" i]',
+    rows: '.datatable-body .datatable-body-row, tbody > tr:not(:has(td.no-data))'
+  }
+}[kind];
+const overlay = '.ant-modal, .ant-drawer, .modal, [role="dialog"]';
+const available = el => visible(el) && !el.closest(overlay);
+const trafficContent = traffic && selectedTrafficPanel(traffic.toLowerCase());
+const grids = Array.from(trafficContent?.querySelectorAll('.ant-table-wrapper') || [])
+  .filter(el => available(el) && !el.parentElement.closest('.ant-table-wrapper'));
+const trafficGrid = grids[trafficTable];
+const nextGrid = grids[trafficTable + 1];
+const before = (left, right) => Boolean(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING);
+const trafficPager = trafficGrid && Array.from(trafficContent.querySelectorAll(controls.pager)).find(el =>
+  available(el) && (trafficGrid.contains(el) || (before(trafficGrid, el) && (!nextGrid || before(el, nextGrid)))));
+const moldPager = kind === 'mold' && find(`.layout-content ${controls.pager}`, available);
+const pager = traffic ? trafficPager : moldPager || find(controls.pager, available);
+const moldList = kind === 'mold' && pager?.closest('.workspace-list, .row-element:has(.list-view-table-wrapper)');
+const glueTable = 'ngx-datatable, cds-table-container, cd-table';
+const table = traffic ? trafficGrid : moldList || pager?.closest(glueTable) || (kind === 'glue' && find(glueTable, available)) || document;
+const listRows = () => Array.from(table?.querySelectorAll(controls.rows) || []).filter(available);
+"""
+TRAFFIC_TABLE_READY = LIST_ELEMENTS + """
+return !!trafficGrid && !trafficLoading(trafficContent);
+"""
+PHYSICAL_NETWORK_LINKS = LIST_ELEMENTS + r"""
+const networks = new Map();
+for (const row of listRows()) {
+  for (const link of row.querySelectorAll('a[href]')) {
+    const url = new URL(link.href, location.href);
+    const id = /^#\/physicalnetwork\/([a-zA-Z0-9_-]+)(?:\?|$)/.exec(url.hash)?.[1];
+    if (id && url.origin === location.origin && url.pathname === location.pathname && !networks.has(id)) {
+      networks.set(id, (link.textContent || '').trim());
+    }
+  }
+}
+return Array.from(networks);
+"""
+LIST_PAGINATION = LIST_ELEMENTS + """
+const advanceFrom = arguments[1];
+if (!pager) return null;
+
+const next = pager.querySelector(controls.next);
+const disabled = '.ant-pagination-disabled, .disabled, [disabled], [aria-disabled="true"]';
+const hasNext = !!(next && !next.closest(disabled) &&
+  !next.querySelector('button:disabled, button[aria-disabled="true"]'));
+const active = pager.querySelector(controls.active);
+const page = active ? Number(active.value || active.innerText.trim()) : hasNext ? null : 1;
+if (advanceFrom !== null) {
+  if (page !== advanceFrom || !hasNext) return false;
+  next.click();
+  return true;
+}
+
+const rows = listRows().map(row => row.dataset.rowKey || row.textContent.trim());
+return {page, hasNext, rows};
+"""
+LIST_SCREENSHOT_LAYOUT = LIST_ELEMENTS + """
+const [, key] = arguments;
+const state = window[key] = {elements: new Map(), windowScroll: [scrollX, scrollY]};
+const hiddenPager = !pager && kind === 'glue'
+  ? Array.from(table.querySelectorAll('cd-table-pagination[hidden]')).find(el => available(el.parentElement)) : null;
+if (hiddenPager) {
+  state.hiddenPager = [hiddenPager, hiddenPager.getAttribute('hidden')];
+  hiddenPager.removeAttribute('hidden');
+}
+const rows = listRows();
+if (trafficGrid && !rows.length) {
+  const empty = Array.from(trafficGrid.querySelectorAll('.ant-table-placeholder')).find(available);
+  if (empty) rows.push(empty);
+}
+const first = rows[0], last = rows.at(-1);
+const workspaceScroller = kind === 'mold' && first?.closest('.workspace-table .ant-table-content, .workspace-table .ant-table-body');
+const workbench = kind === 'mold' ? first?.closest('.global-workbench .layout-content') : null;
+const diploList = !workspaceScroller && workbench?.contains(pager) && first.closest('.list-view-table-wrapper');
+const trafficViewport = trafficGrid?.closest('.workspace-tabset > .ant-tabs-content-holder, .workspace-panel, .layout-content');
+const trafficScroller = trafficViewport && /^(auto|scroll|overlay)$/.test(getComputedStyle(trafficViewport).overflowY)
+  ? trafficViewport : workbench;
+const scrollingTable = diploList || (trafficGrid && trafficScroller && !workspaceScroller && trafficGrid);
+const listScroller = workspaceScroller || (scrollingTable && (traffic ? trafficScroller : workbench));
+const grid = first?.closest(kind === 'mold' ? '.ant-table' : 'ngx-datatable') ||
+  first?.closest('table, [role="table"], [role="grid"]');
+const tableRoot = kind === 'mold' ? grid?.closest('.ant-table-wrapper') || grid : grid;
+const heading = 'thead, .ant-table-header, datatable-header, .datatable-header, [role="row"]:has([role="columnheader"])';
+const headers = Array.from(tableRoot?.querySelectorAll(heading) || [])
+  .filter(el => available(el) && !el.closest('[aria-hidden="true"]'));
+const header = headers.find(el => Array.from(el.querySelectorAll('th, [role="columnheader"]'))
+  .some(cell => available(cell) && cell.textContent.trim())) || headers.find(el => el.textContent.trim()) || headers[0];
+const footer = pager || hiddenPager?.querySelector('nav.pagination');
+const count = kind === 'mold' ? footer?.querySelector('.ant-pagination-total-text') :
+  Array.from(table.querySelectorAll('.page-count')).find(available);
+const active = footer?.querySelector(controls.active);
+const buttons = footer?.querySelectorAll('button, input, select, .ant-pagination-options-size-changer, .ant-pagination-options-quick-jumper');
+const pagination = [...new Set([footer, ...Array.from(footer?.children || []), ...Array.from(buttons || []), count, active])]
+  .filter(el => el && available(el));
+const pageControls = pagination.filter(el => el !== footer);
+const bottomMarks = [last, ...pagination].filter(Boolean);
+const marks = [header, first, ...bottomMarks].filter(Boolean);
+
+const ancestors = new Map();
+const root = document.documentElement;
+const depth = el => el.parentElement ? 1 + depth(el.parentElement) : 0;
+const clippingOverflow = /^(auto|scroll|hidden|clip|overlay)$/;
+const clips = el => clippingOverflow.test(getComputedStyle(el).overflowY);
+function remember(el) {
+  if (!state.elements.has(el)) state.elements.set(el, [el.getAttribute('style'), el.scrollLeft, el.scrollTop]);
+}
+function rememberAncestors() {
+  ancestors.clear();
+  for (const mark of marks) {
+    for (let el = mark.parentElement; el && el !== root; el = el.parentElement) {
+      if (el === document.scrollingElement) continue;
+      if (!ancestors.has(el)) ancestors.set(el, []);
+      ancestors.get(el).push(mark);
+    }
+  }
+  for (const el of new Set([root, ...marks, ...ancestors.keys()])) remember(el);
+}
+rememberAncestors();
+const viewportTop = el => el.getBoundingClientRect().top + el.clientTop;
+const set = (el, name, value) => el.style.setProperty(name, value, 'important');
+// 페이지 컨트롤을 표 뒤의 원래 위치로 되돌려 마지막 행 위에 뜨지 않도록 합니다.
+if (!listScroller) {
+  for (const el of new Set([...pagination, ...ancestors.keys()])) {
+    if (last && el.contains(last)) continue;
+    if (!pagination.some(mark => el.contains(mark))) continue;
+    if (/^(absolute|fixed|sticky)$/.test(getComputedStyle(el).position)) {
+      set(el, 'position', 'relative');
+      set(el, 'inset', 'auto');
+    }
+  }
+}
+
+function resetListScroll() {
+  window.scrollTo({top: 0, behavior: 'instant'});
+  for (const el of ancestors.keys()) {
+    if (el.scrollTop) el.scrollTo({top: 0, behavior: 'instant'});
+  }
+}
+
+function expandScrollAreas() {
+  if (listScroller) {
+    resetListScroll();
+    set(listScroller, 'overflow-anchor', 'none');
+    return;
+  }
+  // 다른 레이아웃은 표 안쪽에서부터 높이 제한을 풀고 브라우저 창에서 스크롤합니다.
+  set(root, 'overflow-y', 'auto');
+  window.scrollTo({top: 0, behavior: 'instant'});
+  for (const [el, contents] of Array.from(ancestors).sort(([a], [b]) => depth(b) - depth(a))) {
+    if (getComputedStyle(el).position === 'fixed') set(el, 'position', 'absolute');
+    el.scrollTo({top: 0, behavior: 'instant'});
+    if (!clips(el)) continue;
+    const top = viewportTop(el);
+    const needed = Math.max(el.scrollHeight, ...contents.map(mark => mark.getBoundingClientRect().bottom - top));
+    if (needed <= el.clientHeight + 1) continue;
+    const height = Math.ceil(needed + el.offsetHeight - el.clientHeight) + 'px';
+    set(el, 'box-sizing', 'border-box');
+    set(el, 'height', height);
+    set(el, 'min-height', height);
+    set(el, 'max-height', 'none');
+    set(el, 'flex-shrink', '0');
+  }
+}
+expandScrollAreas();
+
+const listBottom = () => Math.max(0, ...bottomMarks.map(el => el.getBoundingClientRect().bottom + scrollY));
+function allowRowScroll() {
+  const bottom = listBottom();
+  const lastTop = last ? last.getBoundingClientRect().top + scrollY : bottom;
+  const scrollHeight = Math.ceil(Math.max(bottom + 12, lastTop + innerHeight));
+  if (state.space || (document.scrollingElement?.scrollHeight || 0) >= scrollHeight) return;
+  // 마지막 구간도 첫 미캡처 행부터 스크롤할 수 있도록 아래쪽 스크롤 공간을 확보합니다.
+  const space = document.createElement('div');
+  space.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none';
+  document.body.append(space);
+  space.style.top = (scrollHeight - space.getBoundingClientRect().top - scrollY) + 'px';
+  state.space = space;
+}
+
+function inViewport(el) {
+  if (!onScreen(el)) return false;
+  const rect = el.getBoundingClientRect();
+  if (rect.top < -1 || rect.bottom > innerHeight + 1) return false;
+  for (let parent = el.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    if (!ancestors.has(parent) || !clips(parent)) continue;
+    const top = viewportTop(parent);
+    if (rect.top < top - 1 || rect.bottom > top + parent.clientHeight + 1) return false;
+  }
+  return true;
+}
+
+function uncovered(el) {
+  const rect = el.getBoundingClientRect();
+  const x = (Math.max(0, rect.left) + Math.min(innerWidth, rect.right)) / 2;
+  const hit = document.elementFromPoint(x, (rect.top + rect.bottom) / 2);
+  return !!hit && (el.contains(hit) || hit.contains(el));
+}
+
+function fitsWidth(el) {
+  const rect = el.getBoundingClientRect();
+  if (rect.left < -1 || rect.right > innerWidth + 1) return false;
+  for (let parent = el.parentElement; parent && parent !== root; parent = parent.parentElement) {
+    if (!ancestors.has(parent) || !clippingOverflow.test(getComputedStyle(parent).overflowX)) continue;
+    const left = parent.getBoundingClientRect().left + parent.clientLeft;
+    if (rect.left < left - 1 || rect.right > left + parent.clientWidth + 1) return false;
+  }
+  return true;
+}
+
+function visibleTableTop() {
+  let top = 0;
+  for (let el = header.parentElement; el && el !== root; el = el.parentElement) {
+    if (ancestors.has(el) && clips(el)) top = Math.max(top, viewportTop(el));
+  }
+  const rect = header.getBoundingClientRect();
+  const left = Math.max(0, rect.left), right = Math.min(innerWidth, rect.right);
+  const samples = [0.25, 0.5, 0.75].map(fraction => left + (right - left) * fraction);
+  // 앱 메뉴와 목록 도구 모음이 각각 고정되어 있을 수 있으므로 다음 띠까지 확인합니다.
+  while (top + 1 < innerHeight / 2) {
+    const y = top + 1;
+    let edge = top;
+    for (const x of samples) {
+      for (let el = document.elementFromPoint(x, y); el && !tableRoot.contains(el); el = el.parentElement) {
+        const box = el.getBoundingClientRect();
+        if (/^(fixed|sticky)$/.test(getComputedStyle(el).position) && box.top <= y &&
+            box.bottom > y && box.bottom < innerHeight / 2) {
+          edge = Math.max(edge, box.bottom);
+        }
+      }
+    }
+    if (edge === top) break;
+    top = edge;
+  }
+  return top;
+}
+
+const background = header && [header, grid, ...ancestors.keys()].map(el => getComputedStyle(el).backgroundColor)
+  .find(color => color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)');
+const headerStyle = header && state.elements.get(header)[0];
+const scrollToRow = top => window.scrollTo({top: Math.floor(top), behavior: 'instant'});
+
+function bottomVisible() {
+  if (!bottomMarks.every(inViewport) || !pageControls.every(el => fitsWidth(el) && uncovered(el))) return false;
+  if (!last) return true;
+  const bounds = last.getBoundingClientRect();
+  return uncovered(last) && (!header || bounds.top >= header.getBoundingClientRect().bottom - 1) &&
+    paginationBelowRows();
+}
+
+function paginationBelowRows() {
+  if (!last) return true;
+  const listBottom = workspaceScroller ? viewportTop(workspaceScroller) + workspaceScroller.clientHeight : Infinity;
+  const end = Math.min(listBottom, last.getBoundingClientRect().bottom);
+  return pagination.every(el => el.getBoundingClientRect().top >= end - 1);
+}
+
+function reflowPagination() {
+  const anchor = (workspaceScroller && workspaceScroller.closest('.workspace-table')) || diploList ||
+    grid?.closest('.ant-table-wrapper, cds-table-container, cd-table') || grid;
+  if (!anchor?.parentElement || !footer || state.footerPositions) return false;
+
+  // 폭이 좁거나 표를 덮는 컨트롤은 실제 요소를 표 바로 아래에 배치하고 줄바꿈을 허용합니다.
+  const paginationElements = count && !footer.contains(count) ? [count, footer] : [footer];
+  state.footerPositions = paginationElements.map(el => [el, el.parentNode, el.nextSibling]);
+  anchor.after(...paginationElements);
+  for (const el of paginationElements) {
+    set(el, 'position', 'relative');
+    set(el, 'inset', 'auto');
+    set(el, 'transform', 'none');
+    set(el, 'margin', '8px 0 0');
+    set(el, 'max-width', '100%');
+  }
+  set(footer, 'display', 'flex');
+  set(footer, 'flex-wrap', 'wrap');
+  set(footer, 'width', 'auto');
+  set(footer, 'min-width', '0');
+  set(footer, 'height', 'auto');
+  set(footer, 'max-height', 'none');
+  set(footer, 'overflow', 'visible');
+  set(footer, 'align-items', 'center');
+  set(footer, 'gap', '4px 8px');
+  for (const el of pageControls) {
+    if (!last || el.getBoundingClientRect().top >= last.getBoundingClientRect().bottom - 1) continue;
+    set(el, 'inset', 'auto');
+    set(el, 'transform', 'none');
+    set(el, 'translate', 'none');
+    set(el, 'margin-top', '0');
+  }
+  state.space?.remove();
+  state.space = null;
+  rememberAncestors();
+  expandScrollAreas();
+  return true;
+}
+
+function floatingHeaderTop() {
+  const toolbar = workbench?.querySelector('.breadcrumb-card');
+  const fixed = toolbar?.closest('.ant-affix') || toolbar;
+  const top = viewportTop(listScroller);
+  if (!fixed || !onScreen(fixed) || !/^(sticky|fixed)$/.test(getComputedStyle(fixed).position)) return top;
+  return Math.max(top, fixed.getBoundingClientRect().bottom, toolbar.getBoundingClientRect().bottom);
+}
+
+function alignTopHeader() {
+  // 이전 페이지가 남긴 본문 스크롤을 초기화하고 고정 검색 영역 아래에서 표를 시작합니다.
+  resetListScroll();
+  const overlap = Math.ceil(floatingHeaderTop() - header.getBoundingClientRect().top);
+  if (overlap > 0) {
+    const padding = parseFloat(getComputedStyle(scrollingTable).paddingTop);
+    set(scrollingTable, 'padding-top', (padding + overlap) + 'px');
+  }
+}
+
+function listRowTop() {
+  const bounds = header.getBoundingClientRect();
+  return scrollingTable ? floatingHeaderTop() + bounds.height : Math.max(viewportTop(listScroller), bounds.bottom);
+}
+
+function placeHeader(top) {
+  const offset = top - header.getBoundingClientRect().top;
+  if (!offset) return;
+  if (getComputedStyle(header).position === 'static') set(header, 'position', 'relative');
+  set(header, 'z-index', '5');
+  set(header, 'background-color', background || getComputedStyle(document.body).backgroundColor);
+  set(header, 'translate', `0 ${offset}px`);
+}
+
+function positionAtRow(row) {
+  if (headerStyle === null) header.removeAttribute('style');
+  else header.setAttribute('style', headerStyle);
+  if (listScroller) {
+    const rowTop = listScroller.scrollTop + row.getBoundingClientRect().top;
+    const scrollBelowHeader = (belowHeader) => {
+      const top = Math.max(0, Math.floor(rowTop - belowHeader));
+      const extra = top - (listScroller.scrollHeight - listScroller.clientHeight);
+      if (extra > 0) {
+        // 마지막 구간에서 이미 캡처한 행이 다시 보이지 않도록 스크롤 공간을 확보합니다.
+        if (!state.space) {
+          state.space = document.createElement('div');
+          state.space.style.cssText = 'flex:none;visibility:hidden;pointer-events:none';
+          listScroller.append(state.space);
+        }
+        state.space.style.height = (state.space.offsetHeight + extra) + 'px';
+      }
+      listScroller.scrollTo({top, behavior: 'instant'});
+    };
+    const belowHeader = listRowTop();
+    scrollBelowHeader(belowHeader);
+    if (scrollingTable) {
+      const aligned = listRowTop();
+      if (Math.abs(aligned - belowHeader) > 1) scrollBelowHeader(aligned);
+      placeHeader(Math.max(floatingHeaderTop(), header.getBoundingClientRect().top));
+    }
+    return;
+  }
+  allowRowScroll();
+
+  const rowTop = row.getBoundingClientRect().top + scrollY;
+  scrollToRow(rowTop);
+  const top = visibleTableTop();
+  const height = header.getBoundingClientRect().height;
+  scrollToRow(rowTop - top - height);
+  const alignedTop = visibleTableTop();
+  if (alignedTop !== top) scrollToRow(rowTop - alignedTop - height);
+
+  // 실제 열 제목은 너비와 내용을 유지하면서 캡처할 행 바로 위에 표시합니다.
+  placeHeader(visibleTableTop());
+}
+
+const headerVisible = () => !!header && inViewport(header) && uncovered(header);
+function rowVisible(row) {
+  const top = header?.getBoundingClientRect().bottom || 0;
+  const rect = row.getBoundingClientRect();
+  return inViewport(row) && rect.top >= top - 1 && rect.bottom <= innerHeight && uncovered(row);
+}
+
+let firstRemaining;
+let upperPaginationStyles = [];
+function showTop() {
+  if (scrollingTable && header) alignTopHeader();
+  if (!paginationBelowRows() || !pageControls.every(fitsWidth)) reflowPagination();
+  const bottom = listBottom();
+  if (header && first && ((traffic && !headerVisible()) || (first === last && bottom > innerHeight))) positionAtRow(first);
+  else if (!first && bottom > innerHeight) {
+    allowRowScroll();
+    scrollToRow(bottom - innerHeight + 12);
+  }
+  if (header && !headerVisible()) return 'top-header';
+  if (!first) return bottomVisible() ? 'done' : 'bottom';
+  if (bottomVisible() && rows.every(rowVisible)) return 'done';
+
+  // 상단 증빙에는 한 화면에 온전히 들어가지 않는 페이지 컨트롤을 표시하지 않습니다.
+  upperPaginationStyles = pagination.map(el => [el, el.getAttribute('style')]);
+  for (const [el] of upperPaginationStyles) set(el, 'visibility', 'hidden');
+  firstRemaining = rows.findIndex(row => !rowVisible(row));
+  if (firstRemaining === 0) return 'first';
+  if (firstRemaining === -1) firstRemaining = rows.length - 1;
+  return 'more';
+}
+
+function positionBottom() {
+  const preferred = rows[firstRemaining];
+  positionAtRow(preferred);
+  if (bottomVisible()) return;
+
+  // 두 화면보다 긴 목록은 마지막 행과 페이지 컨트롤이 같이 들어오는 구간에서 시작합니다.
+  let belowHeader;
+  if (listScroller) {
+    state.space?.remove();
+    state.space = null;
+    listScroller.scrollTo({top: listScroller.scrollHeight, behavior: 'instant'});
+    belowHeader = listRowTop();
+  } else {
+    scrollToRow(Math.ceil(listBottom() - innerHeight + 12));
+    belowHeader = visibleTableTop() + header.getBoundingClientRect().height;
+  }
+  const tail = rows.slice(firstRemaining).find(row => row.getBoundingClientRect().top >= belowHeader - 1);
+  positionAtRow(tail || last);
+}
+
+function showBottom() {
+  if (!header) return 'missing-header';
+  for (const [el, style] of upperPaginationStyles) {
+    if (style === null) el.removeAttribute('style');
+    else el.setAttribute('style', style);
+  }
+  positionBottom();
+  if (!bottomVisible() && reflowPagination()) positionBottom();
+  if (!headerVisible()) return 'bottom-header';
+  return bottomVisible() ? 'done' : 'bottom';
+}
+state.show = position => position === 'top' ? showTop() : showBottom();
+"""
+SHOW_LIST_SCREEN = """
+return window[arguments[0]]?.show(arguments[1]);
+"""
+RESTORE_LIST_LAYOUT = """
+const key = arguments[0], state = window[key];
+if (!state) return;
+delete window[key];
+state.space?.remove();
+for (const [el, parent, next] of (state.footerPositions || []).reverse()) {
+  parent.insertBefore(el, next?.parentNode === parent ? next : null);
+}
+if (state.hiddenPager) {
+  const [el, hidden] = state.hiddenPager;
+  el.setAttribute('hidden', hidden);
+}
+for (const [el, [style]] of state.elements) {
+  if (el.getAttribute('style') === style) continue;
+  if (style !== null) el.setAttribute('style', style);
+  else el.removeAttribute('style');
+}
+for (const [el, [, left, top]] of state.elements) {
+  el.scrollTo({left, top, behavior: 'instant'});
+}
+window.scrollTo({left: state.windowScroll[0], top: state.windowScroll[1], behavior: 'instant'});
+"""
 FRAMES = VISIBLE + """
 return Array.from(document.querySelectorAll(arguments[0])).filter(el => el.tagName === 'IFRAME' && onScreen(el));
 """
 LOGIN_ERROR = VISIBLE + """
 return !!find(arguments[0], el => visible(el) && !!el.innerText.trim());
 """
+TERMINAL = VISIBLE + """
+try {
+  if (location.origin !== window.top.location.origin) return null;
+} catch (_) {
+  return null;
+}
+const terminal = find('.xterm', onScreen);
+if (!terminal) return null;
+"""
+TERMINAL_TEXT = TERMINAL + r"""
+const rows = terminal.querySelectorAll('.xterm-accessibility-tree > *, .xterm-rows > *');
+return Array.from(rows, row => row.textContent.trim()).filter(Boolean).join('\n');
+"""
+TERMINAL_INPUT = TERMINAL + """
+const input = terminal.querySelector('.xterm-helper-textarea');
+if (!input) return false;
+input.focus();
+const data = new DataTransfer();
+data.setData('text/plain', arguments[0]);
+input.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+input.dispatchEvent(new KeyboardEvent('keydown', {
+  key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true
+}));
+return true;
+"""
+
+PACKAGE_COMMANDS = (
+    "aspkg -qa | grep cloudstack",
+    "aspkg -qa | grep ca-certificate",
+)
 
 
 class CaptureError(Exception):
@@ -73,6 +664,12 @@ class CaptureError(Exception):
 
 class DriverError(Exception):
     pass
+
+
+def check_origin(actual, expected):
+    if origin(actual) != origin(expected):
+        raise CaptureError("접속 주소가 변경되었습니다. 인증서와 실제 로그인 주소를 확인합니다.")
+    return actual
 
 
 class Driver:
@@ -144,11 +741,11 @@ class Driver:
             self.session = ""
             self.timeout = default_timeout
 
+    def navigate(self, url):
+        self.command("POST", "/url", {"url": url})
+
     def check_origin(self, url):
-        actual = self.command("GET", "/url")
-        if origin(actual) != origin(url):
-            raise CaptureError("접속 주소가 변경되었습니다. 인증서와 실제 로그인 주소를 확인합니다.")
-        return actual
+        return check_origin(self.command("GET", "/url"), url)
 
     def field(self, selector):
         return self.script(FORM, selector)
@@ -158,27 +755,61 @@ class Driver:
         self.command("POST", f"/element/{key}/clear", {})
         self.command("POST", f"/element/{key}/value", {"text": text})
 
-    def ready(self, target, css):
-        actual = self.check_origin(target["url"])
-        route = target.get("expected_route", "")
-        parts = urlsplit(actual)
-        if route and route not in parts.path + ("#" + parts.fragment if parts.fragment else ""):
-            return False
-        if self.field(css["password"]) or self.field(css["busy"]):
-            return False
-        args = (css["ready"], target.get("ready_text", ""), css["busy"], css["password"])
-        if "frame" not in css and self.script(READY, *args):
-            return True
-        if target["kind"] == "cockpit":
-            # Cockpit은 페이지를 iframe에서 표시합니다. 자격 증명은 상위 로그인 창에만 입력합니다.
-            for frame in self.script(FRAMES, css.get("frame", "iframe")):
-                try:
-                    self.command("POST", "/frame", {"id": frame})
-                    if self.script(READY, *args):
-                        return True
-                finally:
-                    self.command("POST", "/frame", {"id": None})
+    def click(self, element):
+        self.command("POST", f"/element/{element[ELEMENT]}/click", {})
+
+    def screenshot(self, clip=None):
+        if clip is None:
+            encoded = self.command("GET", "/screenshot")
+        else:
+            reply = self.command("POST", "/goog/cdp/execute", {
+                "cmd": "Page.captureScreenshot",
+                "params": {"format": "png", "captureBeyondViewport": True, "clip": {**clip, "scale": 1}},
+            })
+            encoded = reply.get("data") if isinstance(reply, dict) else None
+        try:
+            return base64.b64decode(encoded, validate=True)
+        except (ValueError, TypeError):
+            raise CaptureError("브라우저 PNG 응답을 읽을 수 없습니다.") from None
+
+    def frame_script(self, selector, source, *args):
+        for frame in self.script(FRAMES, selector):
+            try:
+                self.command("POST", "/frame", {"id": frame})
+                result = self.script(source, *args)
+                if result:
+                    return result
+            finally:
+                self.command("POST", "/frame", {"id": None})
+        return None
+
+
+def target_route_ready(driver, target):
+    actual = driver.check_origin(target["url"])
+    parts = urlsplit(actual)
+    route = target.get("route")
+    if route:
+        kind, value = route
+        if kind == "path":
+            return parts.path.rstrip("/") == value
+        if kind in {"fragment", "traffic"}:
+            path, _, query = parts.fragment.partition("?")
+            return path.rstrip("/") == value and (kind == "fragment" or parse_qs(query).get("tab") == ["traffic.types"])
+        return (parts.path + "/").startswith(f"/d/{value}/")
+    expected = target.get("expected_route", "")
+    return not expected or expected in parts.path + ("#" + parts.fragment if parts.fragment else "")
+
+
+def ready_for_capture(driver, target, css):
+    if not target_route_ready(driver, target):
         return False
+    if driver.field(css["password"]) or driver.field(css["busy"]):
+        return False
+    args = (css["ready"], target.get("ready_text", ""), css["busy"], css["password"])
+    if "frame" not in css and driver.script(READY, *args):
+        return True
+    # Cockpit은 페이지를 iframe에서 표시합니다. 자격 증명은 상위 로그인 창에만 입력합니다.
+    return target["kind"] == "cockpit" and driver.frame_script(css.get("frame", "iframe"), READY, *args)
 
 
 @contextmanager
@@ -224,59 +855,213 @@ def wait_for(check, timeout, failure):
             if str(exc) not in {"stale element reference", "no such frame"}:
                 raise
         time.sleep(0.35)
-    raise CaptureError(failure)
+    raise CaptureError(failure() if callable(failure) else failure)
 
 
-def capture(driver, target, username, password):
+def authenticate(driver, target, username, password):
     css = {**COMMON, **DEFAULTS[target["kind"]], **target["selectors"]}
-    with driver.page(target):
-        driver.command("POST", "/url", {"url": target["login_url"]})
-        def login_field():
-            driver.check_origin(target["login_url"])
-            return driver.field(css["user"])
-        field = wait_for(login_field, driver.timeout, "로그인 입력란을 찾지 못했습니다. 로그인 URL과 user 선택자를 확인합니다.")
-        driver.type_into(field, username)
-        if target.get("domain"):
-            domain = wait_for(lambda: driver.field(css["domain"]), driver.timeout, "Mold 도메인 입력란을 확인합니다.")
-            driver.type_into(domain, target["domain"])
-        secret = wait_for(lambda: driver.field(css["password"]), driver.timeout, "비밀번호 입력란을 확인합니다.")
+    driver.navigate(target["login_url"])
+
+    def login_field():
         driver.check_origin(target["login_url"])
-        driver.type_into(secret, password)
-        submit = wait_for(lambda: driver.field(css["submit"]), driver.timeout, "로그인 버튼 선택자를 확인합니다.")
-        driver.check_origin(target["login_url"])
-        driver.command("POST", f"/element/{submit[ELEMENT]}/click", {})
-        def signed_in():
-            driver.check_origin(target["url"])
-            if driver.script(LOGIN_ERROR, css["login_error"]):
-                raise CaptureError("인증 실패. 계정, 비밀번호, 도메인을 확인합니다.")
-            if driver.field(css["password"]):
+        return driver.field(css["user"])
+
+    field = wait_for(login_field, driver.timeout, "로그인 입력란을 찾지 못했습니다. 로그인 URL과 user 선택자를 확인합니다.")
+    driver.type_into(field, username)
+    if target.get("domain"):
+        domain = wait_for(lambda: driver.field(css["domain"]), driver.timeout, "Mold 도메인 입력란을 확인합니다.")
+        driver.type_into(domain, target["domain"])
+    secret = wait_for(lambda: driver.field(css["password"]), driver.timeout, "비밀번호 입력란을 확인합니다.")
+    driver.check_origin(target["login_url"])
+    driver.type_into(secret, password)
+    submit = wait_for(lambda: driver.field(css["submit"]), driver.timeout, "로그인 버튼 선택자를 확인합니다.")
+    driver.check_origin(target["login_url"])
+    driver.click(submit)
+
+    def signed_in():
+        driver.check_origin(target["url"])
+        if driver.script(LOGIN_ERROR, css["login_error"]):
+            raise CaptureError("인증 실패. 계정, 비밀번호, 도메인을 확인합니다.")
+        if driver.field(css["password"]):
+            return False
+        if css["authenticated"]:
+            return driver.field(css["authenticated"])
+        # 제출 중 입력란을 숨기는 화면도 DOM에는 비밀번호 필드를 유지합니다.
+        return driver.script("return !document.querySelector(arguments[0]);", css["password"])
+
+    wait_for(signed_in, driver.timeout, "로그인 시간 초과. 계정, 도메인, 추가 인증 여부를 확인합니다.")
+
+
+def inventory_command(alias, token):
+    commands = [
+        "printf '\\n$ uname -r\\n'; uname -r || exit \"$?\"",
+        "command -v aspkg >/dev/null || { printf 'aspkg not found\\n'; exit 127; }",
+    ]
+    for query in PACKAGE_COMMANDS:
+        commands.append(
+            f"printf '\\n$ %s\\n' {shlex.quote(query)}; {query}; "
+            'status=("${PIPESTATUS[@]}"); '
+            'if (( status[0] != 0 || status[1] > 1 )); then exit 1; fi; '
+            "if (( status[1] == 1 )); then printf '(no matching packages)\\n'; fi"
+        )
+    command = "bash -lc " + shlex.quote("; ".join(commands))
+    if alias:
+        command = (
+            f"printf '$ ssh %s\\n' {shlex.quote(alias)}; "
+            f"ssh -T -o BatchMode=yes -o ConnectTimeout=10 {shlex.quote(alias)} "
+            + shlex.quote(command)
+        )
+    return (
+        "printf '\\033[2J\\033[H'; " + command
+        # xterm은 숨김 속성의 텍스트도 버퍼에 보존하므로 출력 완료를 화면에 표시하지 않고 검사할 수 있습니다.
+        + f"; printf '\\n\\033[8m%s%s:%s\\033[0m\\n' 'ABLESTACK-' '{token}' \"$?\""
+    )
+
+
+def terminal_script(driver, source, *args):
+    return driver.script(source, *args) or driver.frame_script("iframe", source, *args)
+
+
+def run_terminal(driver, target):
+    def terminal_text():
+        if not target_route_ready(driver, target):
+            return None
+        return terminal_script(driver, TERMINAL_TEXT)
+
+    wait_for(terminal_text, driver.timeout, "Cockpit 터미널을 찾지 못했습니다. 권한과 터미널 렌더링을 확인합니다.")
+    token = uuid4().hex[:12]
+    alias = target["ssh"]
+    command = inventory_command(alias, token)
+    if not terminal_script(driver, TERMINAL_INPUT, command):
+        raise CaptureError("Cockpit 터미널에 명령을 입력할 수 없습니다.")
+    pattern = re.compile(rf"(?m)^ABLESTACK-{token}:(\d+)\s*$")
+
+    def finished():
+        return pattern.search(terminal_text() or "")
+
+    status = wait_for(finished, driver.timeout, "터미널 명령 완료를 확인하지 못했습니다.")
+    if status[1] != "0":
+        if alias:
+            raise CaptureError("SSH 또는 패키지 조회 실패. 해당 Cube의 SSH 키, 호스트 키와 aspkg를 확인합니다.")
+        raise CaptureError("터미널 명령 실패. Cube의 uname과 aspkg 실행 권한을 확인합니다.")
+    return finished
+
+
+def capture_list(driver, kind, *traffic_view):
+    key = "captureLayout_" + uuid4().hex
+    failures = {
+        "top-header": "목록 상단에서 열 제목이 가려져 캡처할 수 없습니다.",
+        "bottom-header": "목록 하단에서 열 제목이 가려져 캡처할 수 없습니다.",
+        "missing-header": "목록 하단에 표시할 열 제목 요소를 찾지 못했습니다.",
+        "first": "목록의 첫 항목이 가려져 상단을 캡처할 수 없습니다.",
+        "bottom": "목록의 마지막 행 또는 페이지 표시가 가려져 하단을 캡처할 수 없습니다.",
+    }
+    try:
+        driver.script(LIST_SCREENSHOT_LAYOUT, kind, key, *traffic_view)
+        images = []
+        for position in ("top", "bottom"):
+            status = driver.script(SHOW_LIST_SCREEN, key, position)
+            if status not in ("more", "done"):
+                raise CaptureError(failures.get(status, "목록 화면이 캡처 중에 변경되었습니다."))
+            images.append(driver.screenshot())
+            if status == "done":
+                return images
+        raise CaptureError(failures["bottom"])
+    finally:
+        with suppress(DriverError):
+            driver.script(RESTORE_LIST_LAYOUT, key)
+
+
+def list_traffic_types(driver, network):
+    driver.check_origin(network["url"])
+    driver.navigate(network["url"])
+
+    def ready():
+        return target_route_ready(driver, network) and driver.script(FIND_TRAFFIC_TYPES)
+
+    return wait_for(ready, driver.timeout, "Mold 물리 네트워크의 트래픽 유형을 읽지 못했습니다.")["types"]
+
+
+def capture_page(driver, target, previous_page=None):
+    kind = target["kind"]
+    traffic = target.get("traffic_type")
+    traffic_view = (traffic, target.get("traffic_table", 0)) if traffic else ()
+    css = {**COMMON, **DEFAULTS[kind], **target["selectors"]}
+    if target.get("paginate") and kind == "glue":
+        loaders = "ngx-datatable .progress-linear, cds-pagination .cds--skeleton, ibm-pagination .cds--skeleton"
+        css["busy"] = ", ".join(filter(None, (css["busy"], loaders)))
+    url = target["url"]
+    parts = urlsplit(url)
+    explicit = url != target["login_url"] or parts.path.strip("/") or parts.query or parts.fragment
+    if previous_page is not None:
+        if (not target_route_ready(driver, target) or
+                not driver.script(LIST_PAGINATION, kind, previous_page["page"], *traffic_view)):
+            raise CaptureError(f"{kind.title()} 목록에서 다음 페이지를 열지 못했습니다.")
+    elif traffic:
+        if not target_route_ready(driver, target):
+            driver.navigate(url)
+
+        def select_traffic():
+            if not target_route_ready(driver, target):
                 return False
-            if css["authenticated"]:
-                return driver.field(css["authenticated"])
-            # 제출 중 입력란을 숨기는 로그인 화면도 DOM에는 비밀번호 필드를 유지합니다.
-            return driver.script("return !document.querySelector(arguments[0]);", css["password"])
-        wait_for(signed_in, driver.timeout, "로그인 시간 초과. 계정, 도메인, 추가 인증 여부를 확인합니다.")
-        # 별도 로그인 경로 또는 명시적인 상세 경로가 있으면 로그인 후 해당 주소를 다시 엽니다.
-        url = target["url"]
-        parts = urlsplit(url)
-        explicit_target = url != target["login_url"] or parts.path.strip("/") or parts.query or parts.fragment
-        if explicit_target and driver.check_origin(url) != url:
-            driver.command("POST", "/url", {"url": url})
-        def ready():
-            if driver.field(css["password"]):
-                raise CaptureError("인증 실패. 대상 주소에서 로그인 화면이 다시 표시되었습니다.")
-            return driver.ready(target, css)
-        failure = "화면 로딩 시간 초과. URL, 준비 조건과 대기 시간을 확인합니다."
+            status = driver.script(SELECT_TRAFFIC, traffic)
+            if status == "missing":
+                raise CaptureError(f"이 물리 네트워크에서 {traffic} 트래픽 유형을 찾지 못했습니다.")
+            return status
+
+        wait_for(select_traffic, driver.timeout, f"Mold의 {traffic} 트래픽 유형을 열지 못했습니다.")
+    elif target.get("terminal"):
+        driver.check_origin(url)
+        driver.script("localStorage.setItem('terminal:font-size', String(arguments[0]));", TERMINAL_FONT_SIZE)
+        driver.navigate(url)
+    elif explicit and driver.check_origin(url) != url:
+        driver.navigate(url)
+
+    wall_state = "route"
+    list_page = None
+
+    def ready():
+        nonlocal wall_state, list_page
+        if driver.field(css["password"]):
+            raise CaptureError("인증 실패. 대상 주소에서 로그인 화면이 다시 표시되었습니다.")
+        if kind == "wall":
+            wall_state = "route"
+            if target_route_ready(driver, target):
+                wall_state = driver.script(WALL_READY, css["ready"], target.get("ready_text", ""), css["busy"],
+                                           "ready" in target["selectors"])
+            return wall_state == "ready"
+        if not ready_for_capture(driver, target, css):
+            return False
+        if traffic and not driver.script(TRAFFIC_TABLE_READY, kind, None, *traffic_view):
+            return False
+        if target.get("paginate"):
+            list_page = driver.script(LIST_PAGINATION, kind, None, *traffic_view)
+            if previous_page is not None:
+                return (list_page is not None and list_page["page"] == previous_page["page"] + 1
+                        and list_page["rows"] and list_page["rows"] != previous_page["rows"])
+            return list_page is None or (list_page["page"] == 1 and (not list_page["hasNext"] or list_page["rows"]))
+        return True
+
+    failure = "화면 로딩 시간 초과. URL, 준비 조건과 대기 시간을 확인합니다."
+    if previous_page is not None:
+        failure = f"{kind.title()} 다음 페이지의 번호와 목록이 갱신되지 않았습니다."
+    if target.get("terminal"):
+        ready = run_terminal(driver, target)
+        failure = "캡처용 터미널 화면이 변경되었습니다."
+    else:
+        if kind == "wall":
+            def wall_failure():
+                return WALL_WAIT_FAILURES.get(wall_state, "Wall 화면 로딩 시간 초과.")
+
+            failure = wall_failure
         wait_for(ready, driver.timeout, failure)
-        time.sleep(target["settle_seconds"])
-        wait_for(ready, driver.timeout, failure)
-        encoded = driver.command("GET", "/screenshot")
-        if not ready():
-            raise CaptureError("캡처 중 화면이 변경되었습니다. 대상 화면을 다시 확인합니다.")
-        try:
-            png = base64.b64decode(encoded, validate=True)
-        except (ValueError, TypeError):
-            raise CaptureError("브라우저 PNG 응답을 읽을 수 없습니다.") from None
+    time.sleep(target["settle_seconds"])
+    wait_for(ready, driver.timeout, failure)
+    captured_page = list_page
+    images = capture_list(driver, kind, *traffic_view) if target.get("paginate") else [driver.screenshot()]
+    if not ready() or list_page != captured_page:
+        raise CaptureError("캡처 중 화면이 변경되었습니다. 대상 화면을 다시 확인합니다.")
+    for png in images:
         if not png.startswith(b"\x89PNG\r\n\x1a\n") or not png.endswith(b"IEND\xaeB\x60\x82"):
             raise CaptureError("캡처 이미지가 완전한 PNG 형식인지 확인합니다.")
-        return png
+    return images, list_page

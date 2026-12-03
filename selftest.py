@@ -20,6 +20,7 @@ import zlib
 
 NAMES = {"cube1": "Cube 01", "cube2": "Cube 02", "cube3": "Cube 03",
          "glue": "Glue", "mold": "Mold", "wall": "Wall"}
+TEST_HEADER = "ABLESTACK 구성 정보 및 기능 테스트"
 MARKERS = {
     "cockpit": '<p id="system_information_os_text">운영체제 상태 표시 완료</p>',
     "glue": '<div id="test-glue">스토리지 상태 표시 완료</div>',
@@ -42,8 +43,8 @@ def handler_for(password, token):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(('<!doctype html><html lang="ko"><meta charset="utf-8">'
-                              '<title>로컬 기능 시험</title><style>' + STYLE + '</style>' + body + '</html>').encode())
+            self.wfile.write((f'<!doctype html><html lang="ko"><meta charset="utf-8">'
+                              f'<title>{TEST_HEADER}</title><style>{STYLE}</style>{body}</html>').encode())
 
         def redirect(self, url, cookie=None):
             self.send_response(303)
@@ -64,7 +65,7 @@ def handler_for(password, token):
                 self.login(service, cockpit, "failed" in parse_qs(parts.query))
                 return
             if page == "landing":
-                self.html('<header>ABLESTACK 로컬 기능 시험</header><main>인증 완료</main>')
+                self.html(f'<header>{TEST_HEADER}</header><main>인증 완료</main>')
                 return
             if cockpit and page in {"view", "stalled", "ablestack", "standalone"}:
                 # 상위 문서의 미리보기는 캡처 대상으로 지정한 프레임의 준비를 대신할 수 없습니다.
@@ -104,15 +105,20 @@ document.querySelector('form').onsubmit = function(event) {
                 return
             placeholder = ('<article data-testid="Panel content">패널 로딩 중</article>' if service == "wall"
                            else '<span aria-busy="true">상태 로딩 중</span>')
+            if service == "wall" and page == "text":
+                placeholder = ('<div class="css-demo-panel-loading-bar-container"><div>불러오는 중</div></div>'
+                               '<article data-testid="data-testid Panel content">호스트 현황</article>')
+                marker = ('<article data-testid="data-testid Panel content"><h2>호스트 현황</h2>'
+                          '<div data-testid="data-testid Panel data error message">No data</div></article>')
             if page in {"frame-ablestack", "frame-standalone"}:
                 # 현재 main.html과 showRibbon()의 초기 안내 및 갱신 뒤 DOM을 재현합니다.
                 placeholder = '<div id="main-ribbon-description"><p>가상어플라이언스 상태를 확인 중입니다.</p></div>'
                 if page == "frame-ablestack":
                     placeholder += '<div id="cccs-status">Health Err</div>'
                 marker = '<div id="main-ribbon-description">가상어플라이언스 상태 요약 표시 완료</div>'
-            self.html(f'<header>ABLESTACK 로컬 기능 시험</header><main><h1>{name}</h1>'
+            self.html(f'<header>{TEST_HEADER}</header><main><h1>{name}</h1>'
                       f'<div id="dashboard-content">{placeholder}</div>'
-                      '<p>이 화면은 자동 캡처 기능 시험에 사용합니다.</p></main>'
+                      '<p>이 화면은 보고서 서식 확인에 사용합니다.</p></main>'
                       '<script>setTimeout(() => {'
                       'document.querySelector("#dashboard-content").innerHTML = '
                       f'{json.dumps(marker + "<i id=complete></i>", ensure_ascii=False)};'
@@ -158,14 +164,15 @@ def check(condition, message):
 
 def verify_run(folder, expected, secret_values, with_evidence):
     result = (folder / "results.json").read_text(encoding="utf-8")
-    rows = json.loads(result)["targets"]
+    data = json.loads(result)
+    rows = data["targets"]
     check(len(rows) == len(expected), "결과 대상 수가 다릅니다.")
     good = 0
     for row, (name, reason) in zip(rows, expected):
         check(row["name"] == name and row["time"].endswith("KST"), f"{name} 결과 또는 시각 누락")
         check(row["service_health"] == "unverified", f"{name} 서비스 상태와 캡처 상태 혼용")
         if reason:
-            check(row["status"] == "failed" and reason in row["reason"] and "png" not in row,
+            check(row["status"] == "failed" and re.search(reason, row["reason"]) and "png" not in row,
                   f"{name} 실패 사유 불일치")
         else:
             check(row["status"] == "success", f"{name} 캡처 실패")
@@ -190,19 +197,23 @@ def verify_run(folder, expected, secret_values, with_evidence):
         for index, filename in enumerate(slides, 1):
             slide = ET.fromstring(deck.read(filename))
             copy = "\n".join(t.text or "" for t in slide.findall(".//a:t", ns))
-            check("16. 구성 완료 및 기능 테스트" in copy and "{{" not in copy, "보고서 제목 또는 자리표시자 오류")
+            check(not any(text in copy for text in ("16. 구성 완료", "자동 캡처", "캡처 성공", "서비스 상태 담당자 확인", "{{")),
+                  "보고서에 이전 문구 또는 자리표시자가 남음")
+            check(TEST_HEADER in copy.splitlines(), "보고서 공통 머리글 누락")
             if index == 1:
-                check(f"성공 {good}건" in copy and f"실패 {len(rows)-good}건" in copy, "표지 결과 수 불일치")
+                check(all(text in copy for text in ("ABLESTACK", data["project"] + " 구축 완료 보고서",
+                                                    "작업자", data.get("operator", "미기재"))),
+                      "보고서 표지 정보 누락")
             elif index <= len(rows) + 1:
                 row = rows[index - 2]
-                check(all(row[k] in copy for k in ("name", "endpoint", "time")), "상세 메타데이터 누락")
+                check(all(text in copy for text in (row["name"].replace(" · ", " "), row["endpoint"], row["time"], "확인 항목")),
+                      "상세 제목, 메타데이터 또는 확인 항목 누락")
                 if row["status"] == "failed":
                     check(row["reason"] in copy, "PPTX에 실패 사유 누락")
                     continue
-                check("캡처 성공" in copy and "서비스 상태 담당자 확인" in copy, "대시보드 검증 문구 누락")
             else:
-                check("네트워크 이중화" in copy and "현장 제출 증빙" in copy, "추가 증빙 문구 누락")
-                row = json.loads(result)["verification_evidence"][0]
+                row = data["verification_evidence"][0]
+                check(all(text in copy for text in (row["category"], "현장 기록", row["note"])), "추가 증빙 문구 누락")
             if index > 1:
                 original = (folder / row["png"]).read_bytes()
                 check(deck.read(f"ppt/media/capture{index}.png") == original, "PPTX에 원본 PNG 누락")
@@ -230,15 +241,17 @@ def scenario_config(case, base, secret, token, unreachable):
     if case == "hci-dashboards":
         keys = []
     services = (["glue"] if mode == "hci" else []) + ["mold", "wall"]
-    config = {"project": f"로컬 기능 시험 ({case})", "deployment_type": mode, "timeout_seconds": 8,
+    config = {"project": f"로컬 기능 시험 ({case})", "operator": "예시 작업자",
+              "deployment_type": mode, "timeout_seconds": 8,
               "accounts": {"demo": {"username": "demo", "password": secret},
                            "bad": {"username": "demo", "password": "wrong"}},
               "hosts": [target(key) for key in keys],
               "services": {key: target(key) for key in services}}
     reasons = {}
     config["services"]["mold"].update(domain="test", selectors={"domain": "#realm"})
-    config["services"]["wall"].update(url=f"{base}/wall/view?token={token}#target-panel",
-                                      expected_route="/view#target-panel", ready_text="호스트 현황")
+    wall_page = "text" if case == "vm" else "view"
+    config["services"]["wall"].update(url=f"{base}/wall/{wall_page}?token={token}#target-panel",
+                                      expected_route=f"/{wall_page}#target-panel", ready_text="호스트 현황")
     if "glue" in services:
         config["services"]["glue"]["selectors"] = {"ready": "#test-glue"}
     if case == "hci-auth-failure":
@@ -248,7 +261,8 @@ def scenario_config(case, base, secret, token, unreachable):
         config["hosts"][0].update(url=unreachable, login_url=unreachable)
         config["hosts"][1].update(url=f"{base}/cube2/stalled", timeout_seconds=3)
         del config["hosts"][1]["ready_text"]
-        reasons = {"cube1": "접속 오류", "cube2": "화면 로딩 시간 초과"}
+        # 연결이 성립하지 않는 동안 브라우저 자체의 대기 시간이 먼저 끝날 수 있습니다.
+        reasons = {"cube1": "접속 오류|브라우저 응답 시간 초과", "cube2": "화면 로딩 시간 초과"}
     return config, [(NAMES[key], reasons.get(key)) for key in keys + services]
 
 
@@ -257,7 +271,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("selftest-output"))
     parser.add_argument("--case", choices=cases, action="append", help="지정한 시나리오만 시험합니다.")
+    parser.add_argument("--playwright", action="store_true", help="Windows용 Playwright 브라우저로 시험합니다.")
     args = parser.parse_args()
+    entrypoint = Path(__file__).with_name("windows_capture.py" if args.playwright else "capture_report.py")
     password = uuid4().hex + '"\\한글'
     token = uuid4().hex
     secrets = [password, token, password[:32]]
@@ -281,7 +297,7 @@ def main():
                 cfg = Path(tmp) / "demo.json"
                 cfg.write_text(json.dumps(config), encoding="utf-8")
                 output = run_root / case
-                process = subprocess.run([sys.executable, str(Path(__file__).with_name("capture_report.py")),
+                process = subprocess.run([sys.executable, str(entrypoint),
                                           str(cfg), "--out", str(output)], capture_output=True, text=True)
                 logs = process.stdout + process.stderr
                 check(all(secret not in logs for secret in secrets), "실행 로그에 인증 정보가 포함됨")

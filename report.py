@@ -1,4 +1,4 @@
-"""기본 슬라이드의 서식을 유지하면서 현장 정보와 PNG를 PPTX에 삽입합니다."""
+"""보고서 서식에 화면별 작업 정보와 원본 증빙 PNG를 삽입합니다."""
 import struct
 from pathlib import Path
 from unicodedata import east_asian_width
@@ -10,6 +10,59 @@ A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 CT = "http://schemas.openxmlformats.org/package/2006/content-types"
+SERVICE_NOTES = {
+    "cockpit": ("Cube / 호스트 관리", "호스트 화면에 표시된 운영체제 정보와 구성 상태를 확인합니다.",
+                "운영체제 정보 및 호스트 구성"),
+    "glue": ("Glue / 스토리지 관리", "클러스터와 스토리지의 구성 및 상태를 확인합니다.",
+             "클러스터 상태 및 스토리지 구성"),
+    "mold": ("Mold / 클라우드 관리", "등록된 클라우드 자원과 운영 상태를 확인합니다.",
+             "등록 자원 및 상태 지표"),
+    "wall": ("Wall / 모니터링", "대시보드에 표시되는 자원 지표와 변화 추이를 확인합니다.",
+             "자원별 운영 지표 및 추이"),
+}
+SCREEN_NOTES = {
+    "cockpit": {
+        "개요": ("호스트의 시스템 구성과 가동 정보를 확인합니다.", "운영체제, 하드웨어, 호스트 가동 시간"),
+        "저장소": ("호스트에서 인식한 저장 장치와 파일시스템을 확인합니다.", "디스크, 마운트 지점, 사용량"),
+        "네트워킹": ("호스트의 네트워크 구성과 연결을 확인합니다.", "인터페이스, IP 주소, 연결 상태"),
+        "ABLESTACK": ("가상 어플라이언스와 클러스터 구성을 확인합니다.", "가상 어플라이언스, 클러스터 상태"),
+    },
+    "glue": {
+        "대시보드": ("스토리지 클러스터의 전반적인 상태를 확인합니다.", "클러스터 상태, 용량 및 사용량"),
+        "클러스터 호스트": ("클러스터에 등록된 호스트를 확인합니다.", "호스트 이름, 역할, 상태"),
+        "물리 디스크": ("호스트에서 인식한 물리 디스크를 확인합니다.", "장치 이름, 장치 유형, 용량"),
+        "스토리지 디바이스": ("스토리지 디바이스의 배치와 상태를 확인합니다.", "OSD ID, 소속 호스트, 상태"),
+        "데이터 풀": ("클러스터에 등록된 데이터 풀을 확인합니다.", "풀 이름, 구성, 용량 사용량"),
+    },
+    "mold": {
+        "대시보드": ("클라우드 자원의 전체 현황을 확인합니다.", "자원 수, 용량 및 사용량 지표"),
+        "가상머신": ("등록된 가상머신의 구성과 상태를 확인합니다.", "VM 표시 이름, 실행 상태, 할당 자원"),
+        "가상머신용 네트워크": ("가상머신에 제공하는 네트워크 구성을 확인합니다.", "네트워크 유형, 상태, CIDR"),
+        "템플릿": ("등록된 가상머신 템플릿을 확인합니다.", "템플릿 이름, 준비 상태, OS 유형"),
+        "요약": ("클라우드 인프라의 등록 현황을 확인합니다.", "Zone, Pod, 클러스터 및 호스트"),
+        "Zone": ("등록된 Zone과 사용 상태를 확인합니다.", "Zone 이름, 네트워크 유형, 상태"),
+        "물리 네트워크 목록": ("Zone에 등록된 물리 네트워크를 확인합니다.", "격리 방식, VLAN/VNI, 소속 Zone"),
+        "물리 네트워크 Guest": ("물리 네트워크의 Guest 트래픽 구성을 확인합니다.", "가상 스위치 라벨, 게스트 네트워크 목록"),
+        "물리 네트워크 Guest IPv6 접두사": ("Guest 트래픽의 IPv6 주소 구성을 확인합니다.", "IPv6 접두사, 할당 현황"),
+        "물리 네트워크 Management": ("물리 네트워크의 관리 트래픽 구성을 확인합니다.", "네트워크 라벨, 관리 IP 범위"),
+        "물리 네트워크 Public": ("물리 네트워크의 공용 트래픽 구성을 확인합니다.", "네트워크 라벨, 공용 IP 범위"),
+        "물리 네트워크 Storage": ("물리 네트워크의 스토리지 트래픽 구성을 확인합니다.", "네트워크 라벨, 스토리지 IP 범위"),
+        "Pod": ("Zone에 등록된 Pod를 확인합니다.", "Pod 이름, 소속 Zone, 상태"),
+        "클러스터": ("클러스터의 등록 정보와 소속을 확인합니다.", "클러스터 상태, Zone, Pod"),
+        "호스트": ("등록된 컴퓨트 호스트를 확인합니다.", "호스트 이름, 연결 상태, 소속 클러스터"),
+        "기본 스토리지": ("등록된 기본 스토리지 풀을 확인합니다.", "풀 이름, 상태, 등록 용량"),
+        "시스템VM": ("클라우드 운영을 위한 시스템 VM을 확인합니다.", "시스템 VM 유형, 실행 상태, 소속 호스트"),
+    },
+    "wall": {
+        "종합 대시보드": ("클러스터의 운영 지표를 한 화면에서 확인합니다.", "클러스터 자원 사용량, 운영 추이"),
+        "호스트 종합현황": ("호스트별 자원 사용량을 비교합니다.", "호스트별 CPU, 메모리 및 운영 추이"),
+        "가상머신 종합현황": ("가상머신별 자원 사용량을 비교합니다.", "가상머신별 CPU, 메모리 및 운영 추이"),
+    },
+}
+TERMINAL_TOPICS = {"터미널": "Cube", "SCVM 터미널": "SCVM", "CCVM 터미널": "CCVM"}
+TERMINAL_DETAIL = "실행 중인 커널 버전, CloudStack 패키지, CA 인증서 패키지"
+SECTION_RESULTS = {"상단": "열 제목과 목록의 첫 부분을 기록했습니다.",
+                   "하단": "열 제목과 목록의 마지막 부분을 기록했습니다."}
 for prefix, uri in (("p", P), ("a", A), ("r", R)):
     ET.register_namespace(prefix, uri)
 
@@ -42,18 +95,27 @@ def png_dimensions(png):
 def fit_image(slide, png):
     # 원본 PNG 비율을 보존하면서 슬라이드 안에 맞춥니다.
     width, height = png_dimensions(png)
-    scale = min(1192 / width, 548 / height)
-    w, h = width * scale, height * scale
     frame = slide.find(f".//{{{P}}}pic/{{{P}}}spPr/{{{A}}}xfrm")
     off, size = frame.find(f"{{{A}}}off"), frame.find(f"{{{A}}}ext")
-    for node, key, value in [(off, "x", 44 + (1192-w)/2), (off, "y", 108 + (548-h)/2),
-                             (size, "cx", w), (size, "cy", h)]:
-        node.set(key, str(round(value * 9525)))
+    x, y = int(off.get("x")), int(off.get("y"))
+    w, h = int(size.get("cx")), int(size.get("cy"))
+    scale = min(w / width, h / height)
+    fit_w, fit_h = round(width * scale), round(height * scale)
+    off.set("x", str(x + (w-fit_w)//2))
+    off.set("y", str(y + (h-fit_h)//2))
+    size.set("cx", str(fit_w))
+    size.set("cy", str(fit_h))
     for crop in slide.iter(f"{{{A}}}srcRect"):
         crop.attrib.clear()
 
 
 def fill_text(slide, fields):
+    if "ADDRESS_LABEL" in fields and not fields["ADDRESS_LABEL"]:
+        tree = slide.find(f".//{{{P}}}spTree")
+        for shape in tree.findall(f"{{{P}}}sp"):
+            info = shape.find(f"{{{P}}}nvSpPr/{{{P}}}cNvPr")
+            if info is not None and info.get("name") in {"Address divider", "Time divider"}:
+                tree.remove(shape)
     for shape in slide.findall(f".//{{{P}}}sp"):
         width = shape.find(f"{{{P}}}spPr/{{{A}}}xfrm/{{{A}}}ext")
         for run in shape.iter(f"{{{A}}}r"):
@@ -63,35 +125,48 @@ def fill_text(slide, fields):
                 continue
             node.text = fields[name]
             style = run.find(f"{{{A}}}rPr")
-            if width is not None and style is not None and style.get("sz"):
-                # 긴 현장명, 주소, 비고가 한 줄을 넘지 않도록 폭에 맞춥니다.
+            if name in {"NAME", "TITLE", "OPERATOR", "ADDRESS"} and width is not None and style is not None and style.get("sz"):
+                # 아주 긴 현장명과 IPv6 주소는 정해진 공간 안에서 줄을 바꿉니다.
                 units = sum(1 if east_asian_width(c) in {"F", "W"} else 0.65 for c in node.text)
                 if units:
                     max_size = int(width.attrib["cx"]) * 100 / (12700 * units)
-                    style.set("sz", str(int(min(int(style.get("sz")), max_size))))
+                    minimum = {"NAME": 2000, "TITLE": 2700, "OPERATOR": 1400, "ADDRESS": 1050}[name]
+                    size = int(min(int(style.get("sz")), max(minimum, max_size)))
+                    style.set("sz", str(size // 50 * 50))
 
 
-def write_report(folder, project, mode, rows, stamp, evidence=()):
-    ok = sum(r["status"] == "success" for r in rows)
-    summary = f"자동 캡처 {len(rows)}건   성공 {ok}건   실패 {len(rows)-ok}건"
-    if evidence:
-        summary += f"   현장 증빙 {len(evidence)}건"
-    section = "16. 구성 완료 및 기능 테스트"
-    cover = {"PROJECT": project, "MODE": f"{mode} 구성   /   {section}", "DATE": stamp, "SUMMARY": summary}
+def write_report(folder, project, operator, rows, stamp, evidence=()):
+    cover = {"TITLE": f"{project} 구축 완료 보고서", "OPERATOR": operator or "미기재", "DATE": stamp.split(" ", 1)[0]}
     slides = [(1, cover, None)]
-    for r in rows:
+    for index, r in enumerate(rows, 1):
         captured = r["status"] == "success"
-        fields = {"KIND": f"{section}   /   설치   /   {r['service']}", "NAME": r["name"],
-                  "META": f"{r['endpoint']}     /     {r['time']}", "REASON": r.get("reason", "")}
+        kind, screen = r.get("kind"), r.get("screen")
+        topic, summary, detail = SERVICE_NOTES.get(kind, ("구성 화면", "구성과 운영 상태를 확인합니다.", "구성 및 상태 정보"))
+        summary, detail = SCREEN_NOTES.get(kind, {}).get(screen, (summary, detail))
+        terminal = TERMINAL_TOPICS.get(screen) if kind == "cockpit" else None
+        heading = f"{screen} 화면" if screen else "대상 화면"
+        result = SECTION_RESULTS.get(r.get("section"), "대상 화면의 표시 내용을 구축 증빙으로 기록했습니다.")
+        if terminal:
+            topic, detail = f"{terminal} / 패키지 확인", TERMINAL_DETAIL
+            summary = f"{terminal} 터미널에서 시스템 환경과 패키지 설치 내역을 확인합니다."
+            heading = "터미널 접속 및 패키지 확인"
+            result = "커널 버전과 CloudStack 및 CA 인증서 패키지 조회 결과를 기록했습니다."
+        fields = {"KIND": f"ABLESTACK / {topic}", "NAME": r["name"].replace(" · ", " "), "SUBTITLE": summary.rstrip("."),
+                  "EVIDENCE_HEADING": heading, "FIGURE": f"그림 {index:02d}. {heading}", "DETAIL_LABEL": "확인 항목",
+                  "DETAIL": detail, "ADDRESS_LABEL": "대상 주소", "ADDRESS": r["endpoint"],
+                  "TIME_LABEL": "기록 시각", "TIME": r["time"], "PAGE": f"{index:02d}",
+                  "RESULT": result if captured else "대상 화면의 증빙을 확보하지 못했습니다.",
+                  "REASON": r.get("reason", "")}
         if captured:
-            fields["META"] += "     /     캡처 성공   /   서비스 상태 담당자 확인"
             slides.append((2, fields, folder / r["png"]))
         else:
             slides.append((3, fields, None))
-    for item in evidence:
-        fields = {"KIND": f"{section}   /   {item['category']}", "NAME": item["name"], "META": "현장 제출 증빙"}
-        if item["note"]:
-            fields["META"] += "   /   " + item["note"]
+    for index, item in enumerate(evidence, len(slides)):
+        fields = {"KIND": f"ABLESTACK / {item['category']}", "NAME": item["name"], "SUBTITLE": item["note"],
+                  "EVIDENCE_HEADING": "제출 증빙", "FIGURE": f"그림 {index:02d}. {item['category']} 증빙",
+                  "DETAIL_LABEL": "현장 기록", "DETAIL": item["category"], "ADDRESS_LABEL": "",
+                  "ADDRESS": "", "TIME_LABEL": "", "TIME": "", "PAGE": f"{index:02d}",
+                  "RESULT": "현장에서 제출한 이미지를 증빙으로 첨부했습니다."}
         slides.append((2, fields, folder / item["png"]))
     path = folder / "report.pptx"
     temp = folder / "report.pptx.part"

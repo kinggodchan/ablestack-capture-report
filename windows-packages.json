@@ -1,0 +1,54 @@
+{
+  "runtime": [
+    {
+      "name": "Python 3.14.10",
+      "url": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip",
+      "sha256": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+      "size": 12619664,
+      "directory": "",
+      "required_files": ["python.exe", "python314.dll", "python314.zip"]
+    },
+    {
+      "name": "Playwright 1.65.2",
+      "url": "https://files.pythonhosted.org/packages/51/9b/f071a3f3250017941a9d0ae27b8fe4deb141ce37b6b9fa176ff5bf8f34df/playwright-1.65.2-py3-none-win_amd64.whl",
+      "sha256": "d0aec9e1c97b6f497f3d9f2ad6e1b7f299968e61239d71f100298b0690f3c776",
+      "size": 42673865,
+      "directory": "Lib/site-packages",
+      "required_files": ["playwright/__init__.py", "playwright/driver/node.exe", "playwright/driver/package/cli.js"]
+    },
+    {
+      "name": "greenlet 3.5.6",
+      "url": "https://files.pythonhosted.org/packages/c9/9e/019642432e6ae283301df1361227d47610709d2dc69a38f95edef266d713/greenlet-3.5.6-cp314-cp314-win_amd64.whl",
+      "sha256": "f8f0bd690e1a41294ac87905e8121c81a3761ec2583c768f13467428606c8c7a",
+      "size": 327473,
+      "directory": "Lib/site-packages",
+      "required_files": ["greenlet/__init__.py", "greenlet/_greenlet.cp314-win_amd64.pyd"]
+    }
+  ],
+  "browser": [
+    {
+      "name": "캡처용 Chromium",
+      "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/win64/chrome-headless-shell-win64.zip",
+      "sha256": "5db6a6948e6d1299ea3bc87c420d467bf343feae186a316921c930ce02056af5",
+      "size": 129830431,
+      "directory": "chromium_headless_shell-1255",
+      "required_files": ["chrome-headless-shell-win64/chrome-headless-shell.exe"]
+    },
+    {
+      "name": "Playwright FFmpeg",
+      "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-win64.zip",
+      "sha256": "0c4ee6c694e9bffea27128ab543ae573466c5245d7d16c054e40115d7d743874",
+      "size": 1663577,
+      "directory": "ffmpeg-1013",
+      "required_files": ["ffmpeg-win64.exe"]
+    },
+    {
+      "name": "Playwright Windows 도구",
+      "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/winldd/1007/winldd-win64.zip",
+      "sha256": "0069f0d11d4ad6df068a068c003d22fe7dbec192a47bba64b2e115e9c8ce41d8",
+      "size": 128684,
+      "directory": "winldd-1007",
+      "required_files": ["PrintDeps.exe"]
+    }
+  ]
+}

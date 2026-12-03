@@ -3,7 +3,10 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 from urllib.parse import urljoin, urlsplit
+
+from capture_pages import WALL_DASHBOARDS, expand_pages
 
 KINDS = {
     "cockpit": ("Cube · 호스트 콘솔", "https", 9090, "/"),
@@ -11,8 +14,10 @@ KINDS = {
     "mold": ("Mold · 클라우드 대시보드", "http", 8080, "/client/"),
     "wall": ("Wall · 모니터링 대시보드", "https", 8081, "/"),
 }
-FIELDS = {"name", "ip", "url", "login_url", "account", "selectors", "ready_text",
+FIELDS = {"name", "ip", "port", "url", "login_url", "account", "selectors", "ready_text",
           "allow_untrusted_tls", "settle_seconds", "timeout_seconds", "domain", "expected_route"}
+# 이전 설정 파일의 SCVM 별칭 키를 허용하고 대상 목록을 만들 때 제거합니다.
+DETAIL_FIELDS = {"cockpit": {"scvm_ssh"}, "wall": {"dashboards", "vm_group"}}
 SELECTORS = {"user", "password", "submit", "domain", "ready", "busy", "frame",
              "authenticated", "login_error"}
 EXAMPLE_PASSWORD = "CHANGE_ME"
@@ -51,12 +56,25 @@ def endpoint(value):
     return value
 
 
-def host_url(kind, ip):
+def validate_wall_details(item):
+    dashboards = item.get("dashboards", {})
+    require(isinstance(dashboards, dict) and not set(dashboards) - WALL_DASHBOARDS.keys(),
+            "Wall dashboards의 overview, hosts, vms 키를 확인합니다.")
+    for key, path in dashboards.items():
+        require(re.fullmatch(r"/d/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)?/?", string(path, key)),
+                f"Wall {key}에 /d/UID/이름 형식의 경로를 입력합니다.")
+    if "vm_group" in item:
+        string(item["vm_group"], "Wall vm_group")
+
+
+def host_url(kind, ip, port=None):
     try:
         address = ipaddress.ip_address(string(ip, "IP"))
     except ValueError:
         raise ValueError("IPv4 또는 IPv6 주소를 확인합니다.") from None
-    _, scheme, port, path = KINDS[kind]
+    _, scheme, default_port, path = KINDS[kind]
+    if port is None:
+        port = default_port
     host = f"[{address}]" if address.version == 6 else str(address)
     return f"{scheme}://{host}:{port}{path}"
 
@@ -92,7 +110,10 @@ def load(path):
     require(isinstance(data, dict), "최상위 JSON 객체를 확인합니다.")
     mode = str(data.get("deployment_type", "")).lower()
     require(mode in {"hci", "vm", "standalone"}, "deployment_type은 hci, vm, standalone 중 하나입니다.")
+    details = data.get("capture_details", False)
+    require(type(details) is bool, "capture_details는 true 또는 false입니다.")
     project = string(data.get("project"), "project", 50)
+    operator = string(data["operator"], "operator", 50) if "operator" in data else ""
     accounts = data.get("accounts")
     require(isinstance(accounts, dict), "accounts 객체가 필요합니다.")
     for name, a in accounts.items():
@@ -108,19 +129,43 @@ def load(path):
     require(isinstance(hosts, list) and (mode == "hci" or hosts), "VM과 Standalone에는 hosts가 한 개 이상 필요합니다.")
     services = data.get("services")
     require(isinstance(services, dict) and not (set(services) - {"mold", "glue", "wall"}), "services 키를 확인합니다.")
+    wall = services.get("wall")
+    wall_uses_ccvm = isinstance(wall, dict) and not (wall.keys() & {"ip", "url"})
+    ccvm_ip = data.get("ccvm_ip")
+    if ccvm_ip is not None and (details or wall_uses_ccvm):
+        try:
+            ccvm_ip = str(ipaddress.ip_address(string(ccvm_ip, "ccvm_ip")))
+        except ValueError:
+            raise ValueError("ccvm_ip에 CCVM IP 주소를 입력합니다.") from None
     entries = [("cockpit", h) for h in hosts]
     for kind in (("glue", "mold", "wall") if mode == "hci" else ("mold", "wall")):
         entries.append((kind, services.get(kind)))
     timeout = data.get("timeout_seconds", 45)
     require(type(timeout) is int and 3 <= timeout <= 300, "timeout_seconds 범위는 3~300입니다.")
     targets = []
+    mold_host = None
     for kind, item in entries:
-        require(isinstance(item, dict) and not (set(item) - FIELDS), f"{kind} 항목 또는 키를 확인합니다.")
+        fields = FIELDS | DETAIL_FIELDS.get(kind, set())
+        require(isinstance(item, dict) and not (set(item) - fields), f"{kind} 항목 또는 키를 확인합니다.")
+        if details and kind == "wall":
+            validate_wall_details(item)
         name = string(item.get("name", kind.upper()), "대상 이름", 42)
         account = item.get("account", kind)
         require(isinstance(account, str) and account in accounts, f"{name}의 계정 참조를 확인합니다.")
-        url = endpoint(item["url"]) if "url" in item else host_url(kind, item.get("ip"))
-        login = urljoin(url, "login") if kind == "wall" and "url" not in item else url
+        port = item.get("port")
+        if "port" in item:
+            require("url" not in item, f"{name}의 포트는 url 안에 입력합니다.")
+            require(type(port) is int and 1 <= port <= 65535, f"{name}의 port에 1~65535 사이의 정수를 입력합니다.")
+        ip = item.get("ip")
+        if kind == "wall" and wall_uses_ccvm:
+            ip = ccvm_ip or mold_host
+        url = endpoint(item["url"]) if "url" in item else host_url(kind, ip, port)
+        if kind == "mold":
+            mold_host = urlsplit(url).hostname
+        login = urljoin(url, "/login") if kind == "wall" and (details or "url" not in item) else url
+        if details and kind in {"cockpit", "glue", "mold"}:
+            parts = urlsplit(url)
+            login = parts._replace(path="/" if kind == "cockpit" else parts.path, fragment="").geturl()
         if "login_url" in item:
             login = endpoint(item["login_url"])
         require(origin(url) == origin(login), f"{name}의 url과 login_url은 동일한 사이트여야 합니다.")
@@ -138,8 +183,15 @@ def load(path):
         require(type(target_timeout) is int and 3 <= target_timeout <= 300,
                 f"{name}의 timeout_seconds 범위는 3~300입니다.")
         require(type(item.get("allow_untrusted_tls", False)) is bool, "allow_untrusted_tls는 true 또는 false입니다.")
-        targets.append(dict(item, name=name, kind=kind, url=url, login_url=login,
-                            selectors=selectors, account=account, settle_seconds=settle,
-                            timeout_seconds=target_timeout))
+        target = dict(item, name=name, kind=kind, url=url, login_url=login, selectors=selectors,
+                      account=account, settle_seconds=settle, timeout_seconds=target_timeout)
+        target.pop("scvm_ssh", None)
+        targets.append(target)
     evidence = verification_evidence(path, data.get("verification_evidence", []))
-    return project, mode.upper(), accounts, targets, timeout, evidence
+    if details:
+        master = data.get("master_host")
+        host_names = [target["name"] for target in targets if target["kind"] == "cockpit"]
+        require(not host_names or (master is not None and host_names.count(master) == 1),
+                "master_host에 CCVM으로 접속할 호스트의 고유한 name을 입력합니다.")
+        targets = list(expand_pages(targets, mode, master, ccvm_ip))
+    return project, mode.upper(), accounts, targets, timeout, evidence, operator
