@@ -833,10 +833,13 @@ def local_driver_permissions():
     # ChromeDriver and Chromium share a private home outside the caller's workspace.
     with TemporaryDirectory(prefix="capture-browser-", dir="/tmp") as home:
         os.chown(home, account.pw_uid, account.pw_gid)
-        env = {**os.environ, "HOME": home, "TMPDIR": home, "XDG_RUNTIME_DIR": home,
-               "USER": account.pw_name, "LOGNAME": account.pw_name}
-        for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "DBUS_SESSION_BUS_ADDRESS"):
-            env.pop(key, None)
+        # Keep the browser's locale and network settings without passing account secrets.
+        inherited = {"path", "lang", "tz", "http_proxy", "https_proxy", "all_proxy",
+                     "no_proxy", "ssl_cert_file", "ssl_cert_dir"}
+        env = {key: value for key, value in os.environ.items()
+               if key.lower() in inherited or key.startswith("LC_")}
+        env.update(HOME=home, TMPDIR=home, XDG_RUNTIME_DIR=home,
+                   USER=account.pw_name, LOGNAME=account.pw_name)
         yield {"user": account.pw_uid, "group": account.pw_gid, "extra_groups": [],
                "cwd": home, "env": env, "umask": 0o077, "start_new_session": True,
                "stdin": subprocess.DEVNULL}
