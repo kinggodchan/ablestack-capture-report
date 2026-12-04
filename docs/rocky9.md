@@ -1,19 +1,19 @@
-# Rocky Linux 9 폐쇄망에서 보고서 만들기
+# Rocky Linux 9.8·9.9 폐쇄망에서 보고서 만들기
 
 [프로젝트 홈](../README.md) · [운영·개발 참고서](reference.md)
 
-Rocky Linux 9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
+Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
 
 터미널에서 `cat /etc/rocky-release`와 `uname -m`을 실행하면 Rocky Linux 버전과 CPU 종류를 확인할 수 있습니다.
 
 ## 1. 설치 파일 가져오기
 
-`cat /etc/rocky-release`에 나온 버전을 보고 아래에서 RPM을 고르세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
+`cat /etc/rocky-release`에 나온 기반 버전을 보고 아래에서 RPM을 고르세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
 | **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm) |
-| **그 외 Rocky Linux 9 기반** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm) |
+| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
@@ -33,7 +33,7 @@ ABLESTACK OS에서는 RPM 파일을 `aspkg`로 설치합니다. 설치 파일이
 sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm
 ```
 
-### 일반 Rocky Linux 9 RPM
+### Rocky Linux 9.9용 RPM
 
 ```bash
 sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9.x86_64.rpm
@@ -70,11 +70,11 @@ HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에�
 
 ## 설치 파일을 다시 만드는 방법
 
-인터넷에 연결된 Rocky Linux 9 x86_64에서 저장소를 내려받고 프로젝트 폴더에서 실행합니다.
+인터넷에 연결된 Rocky Linux 9.9 x86_64에서 저장소를 내려받고 프로젝트 폴더에서 실행합니다.
 
 ```bash
 sudo bash linux/build-offline.sh
 sudo bash linux/build-offline.sh 9.8
 ```
 
-첫 번째 명령은 일반 RPM을, 두 번째 명령은 9.8 전용 RPM을 `dist/`에 만듭니다. 빌드할 때 Rocky Linux와 EPEL 저장소에서 패키지를 받습니다. 대상 PC에는 완성된 RPM만 옮겨 설치합니다. 설치된 `/usr/share/ablestack/capture-report/rpm-manifest.tsv`에서 포함된 RPM의 버전, 아키텍처, 소스 RPM 이름과 라이선스를 확인할 수 있습니다. [Rocky Linux 저장소 안내](https://docs.rockylinux.org/uk/teams/rel_eng/repo/) · [EPEL ChromeDriver 패키지](https://packages.fedoraproject.org/pkgs/chromium/chromedriver/)
+첫 번째 명령은 9.9용 `el9` RPM을, 두 번째 명령은 9.8 전용 `el9_8` RPM을 `dist/`에 만듭니다. 빌드할 때 Rocky Linux와 EPEL 저장소에서 패키지를 받습니다. 대상 PC에는 완성된 RPM만 옮겨 설치합니다. 설치된 `/usr/share/ablestack/capture-report/rpm-manifest.tsv`에서 포함된 RPM의 버전, 아키텍처, 소스 RPM 이름과 라이선스를 확인할 수 있습니다. [Rocky Linux 저장소 안내](https://docs.rockylinux.org/uk/teams/rel_eng/repo/) · [EPEL ChromeDriver 패키지](https://packages.fedoraproject.org/pkgs/chromium/chromedriver/)

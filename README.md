@@ -10,12 +10,12 @@ ABLESTACK 관리 화면에 접속해 필요한 화면을 찍고 **PowerPoint 보
 | 실행 테스트 완료 | Windows 10, Windows 11, Windows Server 2022 |
 | 폐쇄망과 인터넷 연결 환경 | 같은 EXE를 사용합니다. 폐쇄망에서는 EXE 안의 패키지로 준비합니다. |
 | 한국어·영어 콘솔 | 현재 Windows 사용자 표시 언어에 따라 자동으로 표시합니다. |
-| **Rocky Linux 9.8 (x86_64)** | [9.8 전용 RPM 다운로드 (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm). 이미 설치된 `glibc`와 Python 버전을 그대로 사용합니다. |
-| **그 외 Rocky Linux 9 (x86_64)** | [일반 RPM 다운로드 (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm). Rocky Linux 9.9에서 실행을 확인했습니다. |
+| **Rocky Linux 9.8 기반 (x86_64)** | [9.8 전용 RPM 다운로드 (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm). 이미 설치된 `glibc`와 Python 버전을 그대로 사용합니다. |
+| **Rocky Linux 9.9 기반 (x86_64)** | [9.9용 RPM 다운로드 (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm). Rocky Linux 9.9에서 빌드하고 실행을 확인했습니다. |
 
 Windows Server 2019 등 테스트 완료 목록에 없는 지원 대상 버전은 사용하기 전에 해당 환경에서 실행 테스트가 필요합니다.
 
-Rocky Linux 9 기반 ABLESTACK OS에서는 `aspkg`로 RPM을 설치합니다. `root`와 일반 사용자 모두 `/usr/share/ablestack/CaptureReport.sh`를 실행해 보고서를 만들 수 있습니다. [Linux 설치 가이드](docs/rocky9.md) · [버전별 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
+ABLESTACK OS는 기반 Rocky Linux 버전에 맞춰 RPM을 고르고 `aspkg`로 설치합니다. `root`와 일반 사용자 모두 `/usr/share/ablestack/CaptureReport.sh`를 실행해 보고서를 만들 수 있습니다. [Linux 설치 가이드](docs/rocky9.md) · [버전별 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
 
 ![ABLESTACK 구축 완료 보고서의 화면 캡처와 작업 상세 정보 예시](docs/images/report-example.png)
 

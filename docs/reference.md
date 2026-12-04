@@ -49,11 +49,11 @@ python3 prepare_offline_packages.py --launcher dist/.CaptureReport-launcher.exe 
 
 ## Linux에서 실행 준비
 
-Rocky Linux 9 x86_64의 폐쇄망 설치에는 [배포용 RPM](rocky9.md)을 사용합니다. RPM 설치 후 작업 폴더에서 `/usr/share/ablestack/CaptureReport.sh`를 실행합니다. 필요한 패키지는 내장된 로컬 저장소에서 준비하며, 이어서 기존 설정을 사용할지 묻거나 새 설정을 터미널로 입력받습니다.
+Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](rocky9.md)을 사용합니다. RPM 설치 후 작업 폴더에서 `/usr/share/ablestack/CaptureReport.sh`를 실행합니다. 필요한 패키지는 내장된 로컬 저장소에서 준비하며, 이어서 기존 설정을 사용할지 묻거나 새 설정을 터미널로 입력받습니다.
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-기존 시스템 RPM 버전을 유지해야 하는 Rocky Linux 9.8 환경에서는 파일명에 `el9_8`이 들어간 전용 RPM을 사용합니다. 해당 RPM은 기존 패키지의 버전 변경이나 제거가 필요한 설치를 중단합니다.
+Rocky Linux 9.8 기반은 파일명에 `el9_8`이 들어간 전용 RPM을 사용합니다. 해당 RPM은 기존 패키지의 버전 변경이나 제거가 필요한 설치를 중단합니다. Rocky Linux 9.9 기반은 `el9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
