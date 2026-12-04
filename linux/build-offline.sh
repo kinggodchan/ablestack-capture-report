@@ -13,14 +13,15 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 output_dir=$PWD/dist
-installer=$output_dir/CaptureReport-Rocky9-x86_64.sh
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 
 bundle=$work/bundle
-install -d "$bundle"/{app,keys,rpms} "$output_dir"
+rpmbuild_dir=$work/rpmbuild
+install -d "$bundle"/{app,keys,rpms} "$rpmbuild_dir/SOURCES" "$output_dir"
 cp -- browser.py capture_pages.py capture_report.py config.py console_text.py report.py \
     layout.pptx hci.example.json vm.example.json standalone.example.json "$bundle/app/"
+install -m 0755 linux/CaptureReport.sh "$bundle/CaptureReport.sh"
 
 cat > "$bundle/packages.txt" <<'EOF'
 python3
@@ -32,7 +33,7 @@ EOF
 mapfile -t packages < "$bundle/packages.txt"
 
 dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream,extras \
-    install createrepo_c epel-release golang
+    install createrepo_c epel-release golang rpm-build
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$bundle/launcher" .
 
 # An empty RPM database includes dependencies that happen to be present on the build host.
@@ -50,14 +51,17 @@ rpm --root "$work/installroot" -qp \
     "$bundle/rpms/"*.rpm | LC_ALL=C sort > "$bundle/rpm-manifest.tsv"
 createrepo_c "$bundle/rpms"
 
-staged=$(mktemp "$output_dir/.CaptureReport-Rocky9.XXXXXXXX")
-trap 'rm -f -- "$staged"; rm -rf -- "$work"' EXIT
-cat linux/install-offline.sh > "$staged"
-tar -C "$bundle" -czf - . >> "$staged"
-chmod 0755 "$staged"
-mv -f -- "$staged" "$installer"
+tar -C "$bundle" -cf "$rpmbuild_dir/SOURCES/capture-report-payload.tar" .
+rpmbuild -bb --define "_topdir $rpmbuild_dir" --define "dist .el9" linux/ablestack-capture-report.spec
+packages=("$rpmbuild_dir/RPMS/x86_64/"ablestack-capture-report-*.rpm)
+if [[ ${#packages[@]} != 1 || ! -f ${packages[0]} ]]; then
+    echo '빌드 결과에서 설치용 RPM 하나를 찾지 못했습니다.' >&2
+    exit 1
+fi
+filename=${packages[0]##*/}
+mv -f -- "${packages[0]}" "$output_dir/$filename"
 (
     cd -- "$output_dir"
-    sha256sum "${installer##*/}" > "${installer##*/}.sha256"
+    sha256sum "$filename" > "$filename.sha256"
 )
-printf '설치 파일을 만들었습니다. %s\n' "$installer"
+printf '설치 파일을 만들었습니다. %s\n' "$output_dir/$filename"

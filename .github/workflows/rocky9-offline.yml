@@ -1,4 +1,4 @@
-name: Rocky Linux 9 offline installer
+name: Rocky Linux 9 offline RPM
 
 on:
   workflow_dispatch:
@@ -14,31 +14,39 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Bundle Rocky Linux and EPEL RPMs
+      - name: Build the offline RPM
         run: |
           docker run --rm --platform linux/amd64 \
             -v "$PWD:/workspace" -w /workspace rockylinux:9 bash linux/build-offline.sh
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: capture-report-rocky9-x86_64
+          name: capture-report-rocky9-rpm
           path: |
-            dist/CaptureReport-Rocky9-x86_64.sh
-            dist/CaptureReport-Rocky9-x86_64.sh.sha256
+            dist/ablestack-capture-report-*.el9.x86_64.rpm
+            dist/ablestack-capture-report-*.el9.x86_64.rpm.sha256
           compression-level: 0
           if-no-files-found: error
       - name: Install and generate a report without network access
         run: |
-          installer="$PWD/dist/CaptureReport-Rocky9-x86_64.sh"
+          installer=("$PWD"/dist/ablestack-capture-report-*.el9.x86_64.rpm)
+          test "${#installer[@]}" = 1
+          docker build -t capture-report-rocky9-test - <<'DOCKERFILE'
+          FROM rockylinux:9
+          RUN dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream install sudo && dnf clean all
+          DOCKERFILE
           # Allow Chromium's sandbox to start in the disposable, network-isolated test container.
           container=$(docker run -d --network none --cap-add SYS_ADMIN \
             --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-            -v "$installer:/installer.sh:ro" rockylinux:9 sleep infinity)
+            -v "${installer[0]}:/installer.rpm:ro" capture-report-rocky9-test sleep infinity)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           docker exec "$container" cat /etc/rocky-release
-          docker exec "$container" bash /installer.sh
-          docker exec "$container" bash /installer.sh
-          docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
+          docker exec "$container" rpm -Uvh /installer.rpm
+          docker exec "$container" rpm -V ablestack-capture-report
           docker exec "$container" useradd --create-home reporttest
+          docker exec "$container" sh -c 'printf "%s\n" "reporttest ALL=(root) NOPASSWD: /usr/bin/dnf" > /etc/sudoers.d/reporttest && chmod 0440 /etc/sudoers.d/reporttest'
+          docker exec --user reporttest --env HOME=/home/reporttest "$container" \
+            /opt/ablestack-capture-report/CaptureReport.sh /opt/ablestack-capture-report/hci.example.json --check
+          docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
           docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
           docker cp linux/test-wizard.py "$container:/opt/ablestack-capture-report/test-wizard.py"
           docker exec --user reporttest --env HOME=/home/reporttest "$container" \
