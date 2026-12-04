@@ -4,6 +4,8 @@
 
 ## Windows EXE 설정과 명령줄
 
+지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. 실행 테스트는 Windows 10, Windows 11, Windows Server 2022에서 완료했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 현장 환경에서 실행 테스트 후 사용합니다.
+
 관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
 포트에서 Enter를 누르면 Cube `9090`, Glue `8443`, Mold `8080`, Wall `8081`을 사용합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
