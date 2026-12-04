@@ -14,6 +14,10 @@ on:
         description: Previous release version for an upgrade test (for example, 1.3.0)
         type: string
         required: false
+      ablestack_commands:
+        description: Test with aspkg and aspm while blocking rpm and dnf
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,6 +29,7 @@ jobs:
     env:
       ROCKY_TARGET: ${{ inputs.rocky_target }}
       UPGRADE_FROM: ${{ inputs.upgrade_from }}
+      ABLESTACK_COMMANDS: ${{ inputs.ablestack_commands }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -67,19 +72,47 @@ jobs:
             "${mounts[@]}" "$base_image" sleep infinity)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           docker exec "$container" cat /etc/rocky-release
+          query=rpm
+          if [[ "$ABLESTACK_COMMANDS" == true ]]; then
+            query=aspkg
+            docker exec -i "$container" bash -s <<'SETUP'
+          set -euo pipefail
+          cp -L /usr/bin/rpm /usr/bin/aspkg
+          cp -L /usr/bin/dnf /usr/bin/aspm
+          cat > /usr/local/bin/blocked-package-command <<'BLOCK'
+          #!/bin/sh
+          touch /tmp/capture-test-blocked-command
+          echo 'This package command is disabled in the test.' >&2
+          exit 126
+          BLOCK
+          chmod 0755 /usr/local/bin/blocked-package-command
+          ln -sfn /usr/local/bin/blocked-package-command /usr/bin/rpm
+          ln -sfn /usr/local/bin/blocked-package-command /usr/bin/dnf
+          SETUP
+          fi
           rpm_list() {
-            docker exec "$container" rpm -qa --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | LC_ALL=C sort
+            docker exec "$container" "$query" -qa --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | LC_ALL=C sort
           }
           rpm_list > "$RUNNER_TEMP/before.rpms"
           if [[ -n "$UPGRADE_FROM" ]]; then
-            docker exec "$container" rpm -ivh /previous.rpm
+            docker exec "$container" "$query" -ivh /previous.rpm
           fi
-          docker exec "$container" rpm -Uvh /installer.rpm
-          docker exec "$container" rpm -V ablestack-capture-report
+          docker exec "$container" "$query" -Uvh /installer.rpm
+          docker exec "$container" "$query" -V ablestack-capture-report
           test "$(docker exec "$container" readlink -f /usr/bin/ablestack-capture-report)" = "$app_dir/CaptureReport.sh"
+          if [[ "$ABLESTACK_COMMANDS" == true ]]; then
+            docker exec "$container" mv /usr/bin/aspm /usr/bin/aspm.disabled
+            if docker exec "$container" "$ablestack_dir/CaptureReport.sh" "$app_dir/hci.example.json" --check \
+                > "$RUNNER_TEMP/missing-aspm.log" 2>&1; then
+              echo 'CaptureReport must require aspm when capture dependencies are missing.'
+              exit 1
+            fi
+            grep -F 'aspm 명령을 찾을 수 없습니다.' "$RUNNER_TEMP/missing-aspm.log"
+            docker exec "$container" mv /usr/bin/aspm.disabled /usr/bin/aspm
+          fi
           docker exec "$container" \
             "$ablestack_dir/CaptureReport.sh" "$app_dir/hci.example.json" --check
-          docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
+          docker exec "$container" "$query" -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
           if [[ "$ROCKY_TARGET" == 9.8 ]]; then
             docker exec "$container" grep -F 'Rocky Linux release 9.8' /etc/rocky-release
             rpm_list > "$RUNNER_TEMP/after.rpms"
@@ -112,3 +145,7 @@ jobs:
           python3 "$app_dir/selftest.py" --case hci-dashboards --out "$HOME/report-test"
           python3 "$app_dir/test-wizard.py"
           TEST
+          if [[ "$ABLESTACK_COMMANDS" == true ]]; then
+            docker exec "$container" test ! -e /tmp/capture-test-blocked-command
+            echo 'Verified installation and capture without calling the blocked rpm or dnf commands.'
+          fi

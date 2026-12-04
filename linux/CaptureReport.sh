@@ -3,8 +3,15 @@ set -euo pipefail
 
 app=$(dirname -- "$(readlink -f -- "$0")")
 
-if ! package_query=$(type -P aspkg || type -P rpm); then
-    echo '패키지 설치 여부를 확인할 aspkg 또는 rpm을 찾을 수 없습니다.' >&2
+query=aspkg
+manager=aspm
+if ! type -P aspkg >/dev/null && ! type -P aspm >/dev/null &&
+   ! grep -qi ablestack /etc/os-release 2>/dev/null; then
+    query=rpm
+    manager=dnf
+fi
+if ! package_query=$(type -P "$query"); then
+    printf '패키지 설치 여부를 확인할 %s 명령을 찾을 수 없습니다.\n' "$query" >&2
     exit 1
 fi
 
@@ -18,8 +25,8 @@ for package in "${packages[@]}"; do
     fi
 done
 if (( ${#missing[@]} )); then
-    if ! package_manager=$(type -P aspm || type -P dnf); then
-        echo '누락된 패키지를 설치할 aspm 또는 dnf를 찾을 수 없습니다.' >&2
+    if ! package_manager=$(type -P "$manager"); then
+        printf '누락된 패키지를 설치할 %s 명령을 찾을 수 없습니다.\n' "$manager" >&2
         exit 1
     fi
     installer=("$package_manager")

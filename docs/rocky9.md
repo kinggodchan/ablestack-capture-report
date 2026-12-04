@@ -2,7 +2,7 @@
 
 [프로젝트 홈](../README.md) · [운영·개발 참고서](reference.md)
 
-Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
+Rocky Linux 9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
 
 터미널에서 `cat /etc/rocky-release`와 `uname -m`을 실행하면 Rocky Linux 버전과 CPU 종류를 확인할 수 있습니다.
 
@@ -12,34 +12,36 @@ Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 �
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.0/ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm) |
-| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.0/ablestack-capture-report-1.4.0-1.el9.x86_64.rpm) |
+| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm) |
+| **그 외 Rocky Linux 9 기반** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
 
-설치 파일이 있는 폴더에서 받은 RPM에 맞는 명령을 실행하세요. ABLESTACK에서 `aspkg`를 사용한다면 아래 명령의 `rpm`을 `aspkg`로 바꾸세요. 이미 `root`로 로그인했다면 명령 앞의 `sudo`를 빼면 됩니다.
+ABLESTACK OS에서는 RPM 파일을 `aspkg`로 설치합니다. 설치 파일이 있는 폴더에서 받은 RPM에 맞는 명령을 실행하세요. 이미 `root`로 로그인했다면 명령 앞의 `sudo`를 빼면 됩니다.
 
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm
 ```
 
 ### 일반 Rocky Linux 9 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.4.0-1.el9.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9.x86_64.rpm
 ```
 
-설치를 마치면 `/usr/share/ablestack/CaptureReport.sh`로 실행할 수 있습니다. 프로그램과 폐쇄망용 패키지 파일은 `/usr/share/ablestack/capture-report/`에 설치됩니다. 위 명령으로 기존 버전도 업그레이드할 수 있습니다.
+일반 Rocky Linux에서는 설치 명령에 `rpm -Uvh`를 사용합니다. 같은 명령으로 기존 버전도 업그레이드할 수 있습니다.
+
+설치를 마치면 `/usr/share/ablestack/CaptureReport.sh`로 실행할 수 있습니다. 프로그램과 폐쇄망용 패키지 파일은 `/usr/share/ablestack/capture-report/`에 설치됩니다.
 
 네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 `root`·일반 사용자의 PPTX 생성을 확인했습니다. 9.8 전용 RPM은 의존성 설치 전후의 기존 RPM 버전이 모두 일치했습니다.
 
@@ -53,7 +55,7 @@ cd ~/ablestack-report
 bash /usr/share/ablestack/CaptureReport.sh
 ```
 
-1. 스크립트는 `aspkg`·`aspm`을 우선 사용해 빠진 패키지를 RPM에 들어 있는 파일로 설치합니다. 해당 명령이 없는 일반 Rocky Linux에서는 `rpm`·`dnf`를 사용합니다. `root`는 바로 설치하고, 일반 사용자는 이때 `sudo` 비밀번호를 입력해야 할 수 있습니다.
+1. ABLESTACK OS에서는 `aspkg`로 설치 여부를 확인하고, 빠진 패키지는 `aspm`으로 내장 저장소에서 설치합니다. 일반 Rocky Linux는 기본 패키지 명령을 사용합니다. `root`는 바로 설치하고, 일반 사용자는 이때 `sudo` 비밀번호를 입력해야 할 수 있습니다.
 2. 작업 폴더에 `site.json`이 있으면 기존 설정을 사용할지 묻습니다. `y`를 누르면 기존 설정으로 진행합니다. `n`을 누르면 새 값을 입력하고 이전 파일을 `site.backup-*.json`으로 보관합니다.
 3. 새 설정에서는 **HCI, VM, Standalone** 중 현장 구성을 고릅니다. 작업명, 작업자, 호스트 수, Cube의 IP·포트·계정을 입력합니다. Mold와 Wall 계정도 입력하고, HCI에서는 Glue의 IP·포트·계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용합니다.
 4. 입력을 마치면 같은 폴더에 `site.json`을 저장하고 바로 캡처를 시작합니다. 콘솔 마지막에 표시된 경로 또는 `output/<실행번호>/report.pptx`에서 보고서를 엽니다.
