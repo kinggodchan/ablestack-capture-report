@@ -11,8 +11,13 @@ License:        LicenseRef-CaptureReport AND LicenseRef-Bundled-RPMs
 URL:            https://github.com/mincheol-jeong/ablestack-capture-report
 Source0:        capture-report-payload.tar
 ExclusiveArch:  x86_64
+%if 0%{?capture_rocky98}
+Requires:       rocky-release >= 9.8
+Requires:       rocky-release < 9.9
+%else
 Requires:       rocky-release >= 9
 Requires:       rocky-release < 10
+%endif
 Requires:       dnf
 Requires:       rpm
 
@@ -29,7 +34,10 @@ Bundled RPM licenses are listed in rpm-manifest.tsv.
 install -d %{buildroot}%{appdir} %{buildroot}%{_bindir}
 cp -a app/. %{buildroot}%{appdir}/
 cp -a keys rpms %{buildroot}%{appdir}/
-install -m 0644 packages.txt rpm-manifest.tsv %{buildroot}%{appdir}/
+%if 0%{?capture_rocky98}
+cp -a dnf-plugins %{buildroot}%{appdir}/
+%endif
+install -m 0644 packages.txt rpm-manifest.tsv rocky-target %{buildroot}%{appdir}/
 install -m 0755 launcher CaptureReport.sh %{buildroot}%{appdir}/
 ln -s %{appdir}/CaptureReport.sh %{buildroot}%{_bindir}/ablestack-capture-report
 

@@ -10,6 +10,11 @@ if (( EUID != 0 )); then
     echo '빌드는 관리자 권한으로 실행하세요.' >&2
     exit 1
 fi
+target=${1:-9}
+case "$target" in
+    9|9.8) ;;
+    *) echo '빌드 대상은 9 또는 9.8입니다.' >&2; exit 2 ;;
+esac
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 output_dir=$PWD/dist
@@ -22,6 +27,7 @@ install -d "$bundle"/{app,keys,rpms} "$rpmbuild_dir/SOURCES" "$output_dir"
 cp -- browser.py capture_pages.py capture_report.py config.py console_text.py report.py \
     layout.pptx hci.example.json vm.example.json standalone.example.json "$bundle/app/"
 install -m 0755 linux/CaptureReport.sh "$bundle/CaptureReport.sh"
+printf '%s\n' "$target" > "$bundle/rocky-target"
 
 cat > "$bundle/packages.txt" <<'EOF'
 python3
@@ -37,22 +43,53 @@ dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream,extras \
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$bundle/launcher" .
 
 # An empty RPM database includes dependencies that happen to be present on the build host.
-dnf -y --noplugins --installroot="$work/installroot" --releasever=9 \
-    --setopt=reposdir=/etc/yum.repos.d --setopt=varsdir=/etc/dnf/vars,/etc/yum/vars \
-    --setopt=module_platform_id=platform:el9 --setopt=install_weak_deps=False \
-    --disablerepo='*' --enablerepo=baseos,appstream,crb,epel \
-    install --downloadonly --downloaddir="$bundle/rpms" "${packages[@]}"
+download_packages() {
+    local root=$1
+    shift
+    dnf -y --noplugins --installroot="$root" --releasever=9 \
+        --setopt=reposdir=/etc/yum.repos.d --setopt=varsdir=/etc/dnf/vars,/etc/yum/vars \
+        --setopt=module_platform_id=platform:el9 --setopt=install_weak_deps=False \
+        --disablerepo='*' --enablerepo=epel "$@" \
+        install --downloadonly --downloaddir="$bundle/rpms" "${packages[@]}"
+}
+
+if [[ "$target" == 9.8 ]]; then
+    rpm_options=(--define 'dist .el9_8' --define 'capture_rocky98 1')
+    install -D -m 0644 linux/capture_report_install_only.py "$bundle/dnf-plugins/capture_report_install_only.py"
+    vault=https://download.rockylinux.org/vault/rocky/9.8
+    # Keep dependencies from the original 9.8 media and the final 9.8 update snapshot.
+    for snapshot in kickstart os; do
+        repos=(--nobest --setopt='epel.excludepkgs=*.el9_9*')
+        for tree in BaseOS AppStream CRB; do
+            repo=rocky98-${tree,,}
+            repos+=(
+                --repofrompath="$repo,$vault/$tree/x86_64/$snapshot/"
+                --enablerepo="$repo" --setopt="$repo.gpgcheck=True"
+                --setopt="$repo.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9"
+            )
+        done
+        download_packages "$work/installroot-$snapshot" "${repos[@]}"
+    done
+else
+    rpm_options=(--define 'dist .el9')
+    download_packages "$work/installroot" --enablerepo=baseos,appstream,crb
+fi
 
 cp -- /etc/pki/rpm-gpg/RPM-GPG-KEY-{Rocky-9,EPEL-9} "$bundle/keys/"
-rpm --root "$work/installroot" --import "$bundle/keys/"*
-rpmkeys --root "$work/installroot" --checksig "$bundle/rpms/"*.rpm
-rpm --root "$work/installroot" -qp \
+install -d "$work/keyroot"
+rpm --root "$work/keyroot" --import "$bundle/keys/"*
+rpmkeys --root "$work/keyroot" --checksig "$bundle/rpms/"*.rpm
+rpm --root "$work/keyroot" -qp \
     --qf '%{NAME}\t%{VERSION}-%{RELEASE}\t%{ARCH}\t%{SOURCERPM}\t%{LICENSE}\n' \
     "$bundle/rpms/"*.rpm | LC_ALL=C sort > "$bundle/rpm-manifest.tsv"
+if [[ "$target" == 9.8 ]] && grep -E '\.el9_9' "$bundle/rpm-manifest.tsv"; then
+    echo 'Rocky Linux 9.9 RPM이 9.8 설치 파일에 포함되었습니다.' >&2
+    exit 1
+fi
 createrepo_c "$bundle/rpms"
 
 tar -C "$bundle" -cf "$rpmbuild_dir/SOURCES/capture-report-payload.tar" .
-rpmbuild -bb --define "_topdir $rpmbuild_dir" --define "dist .el9" linux/ablestack-capture-report.spec
+rpmbuild -bb --define "_topdir $rpmbuild_dir" "${rpm_options[@]}" linux/ablestack-capture-report.spec
 packages=("$rpmbuild_dir/RPMS/x86_64/"ablestack-capture-report-*.rpm)
 if [[ ${#packages[@]} != 1 || ! -f ${packages[0]} ]]; then
     echo '빌드 결과에서 설치용 RPM 하나를 찾지 못했습니다.' >&2

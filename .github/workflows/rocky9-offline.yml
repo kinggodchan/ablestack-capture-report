@@ -2,6 +2,14 @@ name: Rocky Linux 9 offline RPM
 
 on:
   workflow_dispatch:
+    inputs:
+      rocky_target:
+        description: Rocky Linux build target
+        type: choice
+        default: '9'
+        options:
+          - '9'
+          - '9.8'
 
 permissions:
   contents: read
@@ -10,6 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    env:
+      ROCKY_TARGET: ${{ inputs.rocky_target }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -17,22 +27,39 @@ jobs:
       - name: Build the offline RPM
         run: |
           docker run --rm --platform linux/amd64 \
-            -v "$PWD:/workspace" -w /workspace rockylinux:9 bash linux/build-offline.sh
+            -v "$PWD:/workspace" -w /workspace rockylinux:9 bash linux/build-offline.sh "$ROCKY_TARGET"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: capture-report-rocky9-rpm
           path: |
-            dist/ablestack-capture-report-*.el9.x86_64.rpm
-            dist/ablestack-capture-report-*.el9.x86_64.rpm.sha256
+            dist/ablestack-capture-report-*.el9*.x86_64.rpm
+            dist/ablestack-capture-report-*.el9*.x86_64.rpm.sha256
           compression-level: 0
           if-no-files-found: error
       - name: Install and generate a report without network access
         run: |
-          installer=("$PWD"/dist/ablestack-capture-report-*.el9.x86_64.rpm)
+          installer=("$PWD"/dist/ablestack-capture-report-*.el9*.x86_64.rpm)
           test "${#installer[@]}" = 1
-          docker build -t capture-report-rocky9-test - <<'DOCKERFILE'
-          FROM rockylinux:9
-          RUN dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream install sudo && dnf clean all
+          base_image=rockylinux:9
+          if [[ "$ROCKY_TARGET" == 9.8 ]]; then
+            base_image=rockylinux/rockylinux@sha256:ed654c694190a670bb5c33f68995b862214fc96ffbdca95e07a8935ba0a3717d
+          fi
+          docker build --build-arg "BASE_IMAGE=$base_image" --build-arg "ROCKY_TARGET=$ROCKY_TARGET" \
+            -t capture-report-rocky9-test - <<'DOCKERFILE'
+          ARG BASE_IMAGE
+          FROM ${BASE_IMAGE}
+          ARG ROCKY_TARGET
+          RUN if [ "$ROCKY_TARGET" = 9.8 ]; then \
+                dnf -y --noplugins --disablerepo='*' \
+                  --repofrompath=rocky98-base,https://download.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/kickstart/ \
+                  --repofrompath=rocky98-app,https://download.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/kickstart/ \
+                  --enablerepo=rocky98-base,rocky98-app \
+                  --setopt=rocky98-base.gpgcheck=1 --setopt=rocky98-app.gpgcheck=1 \
+                  --setopt=rocky98-base.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9 \
+                  --setopt=rocky98-app.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9 install sudo; \
+              else \
+                dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream install sudo; \
+              fi && dnf clean all
           DOCKERFILE
           # Allow Chromium's sandbox to start in the disposable, network-isolated test container.
           container=$(docker run -d --network none --cap-add SYS_ADMIN \
@@ -40,6 +67,10 @@ jobs:
             -v "${installer[0]}:/installer.rpm:ro" capture-report-rocky9-test sleep infinity)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           docker exec "$container" cat /etc/rocky-release
+          rpm_list() {
+            docker exec "$container" rpm -qa --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}\n' | LC_ALL=C sort
+          }
+          rpm_list > "$RUNNER_TEMP/before.rpms"
           docker exec "$container" rpm -Uvh /installer.rpm
           docker exec "$container" rpm -V ablestack-capture-report
           docker exec "$container" useradd --create-home reporttest
@@ -47,6 +78,16 @@ jobs:
           docker exec --user reporttest --env HOME=/home/reporttest "$container" \
             /opt/ablestack-capture-report/CaptureReport.sh /opt/ablestack-capture-report/hci.example.json --check
           docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
+          if [[ "$ROCKY_TARGET" == 9.8 ]]; then
+            docker exec "$container" grep -F 'Rocky Linux release 9.8' /etc/rocky-release
+            rpm_list > "$RUNNER_TEMP/after.rpms"
+            LC_ALL=C comm -23 "$RUNNER_TEMP/before.rpms" "$RUNNER_TEMP/after.rpms" > "$RUNNER_TEMP/changed.rpms"
+            if [[ -s "$RUNNER_TEMP/changed.rpms" ]]; then
+              cat "$RUNNER_TEMP/changed.rpms"
+              exit 1
+            fi
+            echo 'Verified every preinstalled RPM version was preserved.'
+          fi
           docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
           docker cp linux/test-wizard.py "$container:/opt/ablestack-capture-report/test-wizard.py"
           docker exec --user reporttest --env HOME=/home/reporttest "$container" \

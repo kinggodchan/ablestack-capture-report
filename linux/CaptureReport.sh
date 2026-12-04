@@ -8,23 +8,37 @@ if (( EUID == 0 )); then
 fi
 
 echo '캡처에 필요한 패키지 설치 여부를 확인하고 있습니다.'
+target=$(<"$app/rocky-target")
 mapfile -t packages < "$app/packages.txt"
+missing=()
 for package in "${packages[@]}"; do
-    if /usr/bin/rpm -q --quiet --whatprovides "$package"; then
-        continue
+    if ! /usr/bin/rpm -q --quiet --whatprovides "$package"; then
+        missing+=("$package")
     fi
+done
+if (( ${#missing[@]} )); then
     if ! command -v sudo >/dev/null; then
         echo '첫 패키지 설치에는 sudo가 필요합니다. 현장 관리자에게 문의하세요.' >&2
         exit 1
     fi
     repo=ablestack-capture-report-offline
     keys="file://$app/keys/RPM-GPG-KEY-Rocky-9 file://$app/keys/RPM-GPG-KEY-EPEL-9"
+    options=(--noplugins)
+    action=install
+    if [[ "$target" == 9.8 ]]; then
+        installed=$(/usr/bin/rpm -qa --qf '%{NAME},')
+        options=(
+            --setopt=plugins=True --setopt="pluginpath=$app/dnf-plugins"
+            --setopt="pluginconfpath=$app/dnf-plugins" --setopt=obsoletes=False --nobest
+            --setopt="$repo.excludepkgs=${installed%,}"
+        )
+        action=capture-report-install-only
+    fi
     echo 'RPM에 포함된 로컬 저장소에서 필요한 패키지를 설치합니다.'
-    sudo -- /usr/bin/dnf -y --noplugins --disablerepo='*' --refresh \
+    sudo -- /usr/bin/dnf -y "${options[@]}" --disablerepo='*' --refresh \
         --repofrompath="$repo,file://$app/rpms" --enablerepo="$repo" \
         --setopt=install_weak_deps=False --setopt="$repo.gpgcheck=True" --setopt="$repo.gpgkey=$keys" \
-        install "${packages[@]}"
-    break
-done
+        "$action" "${missing[@]}"
+fi
 
 exec "$app/launcher" "$@"
