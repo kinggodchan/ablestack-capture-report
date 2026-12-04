@@ -1,0 +1,45 @@
+name: Rocky Linux 9 offline installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Bundle Rocky Linux and EPEL RPMs
+        run: |
+          docker run --rm --platform linux/amd64 \
+            -v "$PWD:/workspace" -w /workspace rockylinux:9 bash linux/build-offline.sh
+      - name: Install and generate a report without network access
+        run: |
+          installer="$PWD/dist/CaptureReport-Rocky9-x86_64.sh"
+          # Allow Chromium's sandbox to start in the disposable, network-isolated test container.
+          container=$(docker run -d --network none --cap-add SYS_ADMIN \
+            --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            -v "$installer:/installer.sh:ro" rockylinux:9 sleep infinity)
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          docker exec "$container" cat /etc/rocky-release
+          docker exec "$container" bash /installer.sh
+          docker exec "$container" bash /installer.sh
+          docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
+          docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
+          docker exec --user nobody --env HOME=/tmp "$container" \
+            ablestack-capture-report /opt/ablestack-capture-report/hci.example.json --check
+          docker exec --user nobody --env HOME=/tmp "$container" \
+            python3 /opt/ablestack-capture-report/selftest.py --case hci-dashboards --out /tmp/report-test
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: capture-report-rocky9-x86_64
+          path: |
+            dist/CaptureReport-Rocky9-x86_64.sh
+            dist/CaptureReport-Rocky9-x86_64.sh.sha256
+          compression-level: 0
+          if-no-files-found: error
