@@ -36,14 +36,16 @@ dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream,extras \
 
 # An empty RPM database includes dependencies that happen to be present on the build host.
 dnf -y --noplugins --installroot="$work/installroot" --releasever=9 \
-    --setopt=reposdir=/etc/yum.repos.d --setopt=install_weak_deps=False \
+    --setopt=reposdir=/etc/yum.repos.d --setopt=varsdir=/etc/dnf/vars,/etc/yum/vars \
+    --setopt=module_platform_id=platform:el9 --setopt=install_weak_deps=False \
     --disablerepo='*' --enablerepo=baseos,appstream,crb,epel \
     install --downloadonly --downloaddir="$bundle/rpms" "${packages[@]}"
 
 cp -- /etc/pki/rpm-gpg/RPM-GPG-KEY-{Rocky-9,EPEL-9} "$bundle/keys/"
 rpm --root "$work/installroot" --import "$bundle/keys/"*
 rpmkeys --root "$work/installroot" --checksig "$bundle/rpms/"*.rpm
-rpm -qp --qf '%{NAME}\t%{VERSION}-%{RELEASE}\t%{ARCH}\t%{SOURCERPM}\t%{LICENSE}\n' \
+rpm --root "$work/installroot" -qp \
+    --qf '%{NAME}\t%{VERSION}-%{RELEASE}\t%{ARCH}\t%{SOURCERPM}\t%{LICENSE}\n' \
     "$bundle/rpms/"*.rpm | LC_ALL=C sort > "$bundle/rpm-manifest.tsv"
 createrepo_c "$bundle/rpms"
 
