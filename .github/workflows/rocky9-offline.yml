@@ -18,6 +18,14 @@ jobs:
         run: |
           docker run --rm --platform linux/amd64 \
             -v "$PWD:/workspace" -w /workspace rockylinux:9 bash linux/build-offline.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: capture-report-rocky9-x86_64
+          path: |
+            dist/CaptureReport-Rocky9-x86_64.sh
+            dist/CaptureReport-Rocky9-x86_64.sh.sha256
+          compression-level: 0
+          if-no-files-found: error
       - name: Install and generate a report without network access
         run: |
           installer="$PWD/dist/CaptureReport-Rocky9-x86_64.sh"
@@ -30,16 +38,24 @@ jobs:
           docker exec "$container" bash /installer.sh
           docker exec "$container" bash /installer.sh
           docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
+          docker exec "$container" useradd --create-home reporttest
           docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
-          docker exec --user nobody --env HOME=/tmp "$container" \
+          docker exec --user reporttest --env HOME=/home/reporttest "$container" \
             ablestack-capture-report /opt/ablestack-capture-report/hci.example.json --check
-          docker exec --user nobody --env HOME=/tmp "$container" \
-            python3 /opt/ablestack-capture-report/selftest.py --case hci-dashboards --out /tmp/report-test
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: capture-report-rocky9-x86_64
-          path: |
-            dist/CaptureReport-Rocky9-x86_64.sh
-            dist/CaptureReport-Rocky9-x86_64.sh.sha256
-          compression-level: 0
-          if-no-files-found: error
+          docker exec -i --user reporttest --env HOME=/home/reporttest "$container" bash -s <<'TEST'
+          set -euo pipefail
+          browser=$(command -v chromium-browser || command -v chromium)
+          "$browser" --version
+          chromedriver --version
+          if ! timeout 20 "$browser" --headless --disable-dev-shm-usage \
+              --user-data-dir="$HOME/chromium-smoke" --dump-dom about:blank \
+              > "$HOME/chromium.html" 2> "$HOME/chromium.log"; then
+            cat "$HOME/chromium.log" >&2
+            # Only the disposable test container loads synthetic localhost pages.
+            grep -Eq 'No usable sandbox|Failed to move to new namespace|SUID sandbox helper binary' "$HOME/chromium.log"
+            printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$browser" > "$HOME/chromium-test"
+            chmod 0755 "$HOME/chromium-test"
+            export CHROME_BIN="$HOME/chromium-test"
+          fi
+          python3 /opt/ablestack-capture-report/selftest.py --case hci-dashboards --out "$HOME/report-test"
+          TEST
