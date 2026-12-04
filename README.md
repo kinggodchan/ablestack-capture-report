@@ -10,6 +10,7 @@ ABLESTACK 관리 화면에 접속해 필요한 화면을 찍고 **PowerPoint 보
 | 실행 테스트 완료 | Windows 10, Windows 11, Windows Server 2022 |
 | 폐쇄망과 인터넷 연결 환경 | 같은 EXE를 사용합니다. 폐쇄망에서는 EXE 안의 패키지로 준비합니다. |
 | 한국어·영어 콘솔 | 현재 Windows 사용자 표시 언어에 따라 자동으로 표시합니다. |
+| Rocky Linux 9 (x86_64) | [폐쇄망 설치 파일 다운로드](https://github.com/mincheol-jeong/ablestack-capture-report/releases/latest/download/CaptureReport-Rocky9-x86_64.sh) · [설치 가이드](docs/rocky9.md) |
 
 Windows Server 2019 등 테스트 완료 목록에 없는 지원 대상 버전은 사용하기 전에 해당 환경에서 실행 테스트가 필요합니다.
 
@@ -47,6 +48,7 @@ HA(고가용성) 테스트와 네트워크 이중화 테스트 등은 작업자�
 | 하고 싶은 일 | 읽을 문서 |
 | --- | --- |
 | 처음 다운로드하고 PPTX 만들기 | [Windows 처음 사용하기](docs/quickstart.md) |
+| 폐쇄망 Rocky Linux 9에서 설치하고 PPTX 만들기 | [Rocky Linux 설치 가이드](docs/rocky9.md) |
 | 설정 파일 수정, 터미널 수집, 결과 해석 | [운영·개발 참고서](docs/reference.md) |
 | 소스에서 빌드하거나 Linux에서 실행하기 | [운영·개발 참고서](docs/reference.md#소스에서-windows-exe-빌드) |
 

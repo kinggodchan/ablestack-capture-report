@@ -49,6 +49,8 @@ python3 prepare_offline_packages.py --launcher dist/.CaptureReport-launcher.exe 
 
 ## Linux에서 실행 준비
 
+Rocky Linux 9 x86_64의 폐쇄망 설치에는 [RPM을 포함한 셸 설치 파일](rocky9.md)을 사용합니다. 설치 파일은 내장된 로컬 저장소에서만 RPM을 설치합니다.
+
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다. 헤드리스 브라우저는 **일반 사용자**로 실행합니다.
 
 Rocky Linux 9에서 EPEL 저장소를 사용할 수 있는 환경의 설치 예시입니다.
