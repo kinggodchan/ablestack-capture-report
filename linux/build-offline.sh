@@ -32,7 +32,8 @@ EOF
 mapfile -t packages < "$bundle/packages.txt"
 
 dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream,extras \
-    install createrepo_c epel-release
+    install createrepo_c epel-release golang
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$bundle/launcher" .
 
 # An empty RPM database includes dependencies that happen to be present on the build host.
 dnf -y --noplugins --installroot="$work/installroot" --releasever=9 \

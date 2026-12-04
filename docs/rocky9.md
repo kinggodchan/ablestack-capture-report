@@ -28,22 +28,21 @@ sudo bash CaptureReport-Rocky9-x86_64.sh
 
 네트워크를 끈 Rocky Linux 9.9 x86_64 컨테이너에서 처음 설치, 재설치, 테스트 화면 캡처와 PPTX 생성을 확인했습니다.
 
-## 3. 설정 파일 만들고 보고서 열기
+## 3. 터미널에서 설정하고 보고서 만들기
 
-아래는 VM 현장의 예시입니다. **일반 사용자**로 실행하세요.
+보고서를 저장할 폴더를 만들고 **일반 사용자**로 실행하세요.
 
 ```bash
 mkdir -p ~/ablestack-report
 cd ~/ablestack-report
-install -m 600 /opt/ablestack-capture-report/vm.example.json site.json
-vi site.json
-ablestack-capture-report site.json --check
-ablestack-capture-report site.json --out ./output
+ablestack-capture-report
 ```
 
-1. HCI 현장에서는 `hci.example.json`, Standalone 현장에서는 `standalone.example.json`을 사용하세요.
-2. `vi`에서 `i`를 누르고 `site.json`의 예시 IP, 계정, `CHANGE_ME`를 현장 값으로 바꾸세요. `Esc`를 누른 뒤 `:wq`와 Enter를 누르면 저장하고 나옵니다. 항목별 입력 방법은 [현장 JSON 작성](reference.md#현장-json-작성)을 참고하세요.
-3. `--check`에서 캡처할 목록을 확인한 후 마지막 줄을 실행합니다. 콘솔에 표시된 경로에서 `report.pptx`를 엽니다.
+1. 이 폴더에 `site.json`이 있으면 기존 설정을 사용할지 묻습니다. `y`를 누르면 기존 설정으로 진행합니다. `n`을 누르면 새 값을 입력하고 이전 파일을 `site.backup-*.json`으로 보관합니다.
+2. 새 설정에서는 **HCI, VM, Standalone** 중 현장 구성을 고릅니다. 작업명, 작업자, 호스트 수, Cube의 IP·포트·계정을 입력합니다. Mold와 Wall 계정도 입력하고, HCI에서는 Glue의 IP·포트·계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용합니다.
+3. 입력을 마치면 같은 폴더에 `site.json`을 저장하고 바로 캡처를 시작합니다. 콘솔 마지막에 표시된 경로 또는 `output/<실행번호>/report.pptx`에서 보고서를 엽니다.
+
+비밀번호를 입력하는 동안에는 화면에 글자가 나오지 않습니다. 예시 설정과 명령줄을 쓰려면 [현장 JSON 작성](reference.md#현장-json-작성)을 참고하세요. 기존 명령으로 설정만 확인할 때는 `ablestack-capture-report site.json --check`를 실행합니다.
 
 HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에서 직접 수행하고, 결과는 PPTX에 직접 작성하세요.
 

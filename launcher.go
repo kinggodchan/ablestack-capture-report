@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -22,9 +23,9 @@ sys.path.insert(0, os.path.dirname(script))
 runpy.run_path(script, run_name="__main__")`
 
 type executionOptions struct {
-	Browser        string `json:"browser"`
-	NetworkMode    string `json:"network_mode"`
-	WindowsVersion string `json:"windows_version"`
+	Browser        string `json:"browser,omitempty"`
+	NetworkMode    string `json:"network_mode,omitempty"`
+	WindowsVersion string `json:"windows_version,omitempty"`
 }
 
 func (options executionOptions) validate() error {
@@ -54,11 +55,17 @@ func validWindowsVersion(value string) bool {
 func main() {
 	input := bufio.NewReader(os.Stdin)
 	interactive := len(os.Args) == 1
-	code, err := run(input, interactive)
+	var code int
+	var err error
+	if runtime.GOOS == "linux" {
+		code, err = runLinux(input)
+	} else {
+		code, err = run(input, interactive)
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, consoleText("실행 오류:", "Error:"), err)
 	}
-	if interactive {
+	if interactive && runtime.GOOS != "linux" {
 		fmt.Print(consoleText("\nEnter 키를 누르면 창이 닫힙니다. ", "\nPress Enter to close this window. "))
 		input.ReadString('\n')
 	}
@@ -220,6 +227,10 @@ func run(input *bufio.Reader, interactive bool) (int, error) {
 		"ABLESTACK_PREFER_EDGE="+strconv.FormatBool(version == "10"),
 		consoleLanguageEnv+"="+consoleLanguage(),
 		"DEBUG=", "PWDEBUG=", "PLAYWRIGHT_NODEJS_PATH=")
+	return runCaptureCommand(command)
+}
+
+func runCaptureCommand(command *exec.Cmd) (int, error) {
 	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := command.Run(); err != nil {
 		if exited, ok := err.(*exec.ExitError); ok {

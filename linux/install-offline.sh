@@ -33,12 +33,13 @@ dnf -y --noplugins --disablerepo='*' \
 app=/opt/ablestack-capture-report
 install -d -m 0755 "$app" /usr/local/bin
 install -m 0644 -- "$work/app/"* "$work/rpm-manifest.tsv" "$app/"
+install -m 0755 "$work/launcher" "$app/launcher"
 cat > "$work/ablestack-capture-report" <<'EOF'
 #!/bin/sh
-exec /usr/bin/python3 /opt/ablestack-capture-report/capture_report.py "$@"
+exec /opt/ablestack-capture-report/launcher "$@"
 EOF
 install -m 0755 "$work/ablestack-capture-report" /usr/local/bin/ablestack-capture-report
 printf '\n설치 완료. 예시 설정은 %s에 있습니다.\n' "$app"
-echo '보고서는 일반 사용자로 ablestack-capture-report site.json 명령을 실행해 만듭니다.'
+echo '보고서를 만들 폴더에서 일반 사용자로 ablestack-capture-report 명령을 실행하세요.'
 exit 0
 __ABLESTACK_OFFLINE_PAYLOAD__

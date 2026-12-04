@@ -40,6 +40,7 @@ jobs:
           docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
           docker exec "$container" useradd --create-home reporttest
           docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
+          docker cp linux/test-wizard.py "$container:/opt/ablestack-capture-report/test-wizard.py"
           docker exec --user reporttest --env HOME=/home/reporttest "$container" \
             ablestack-capture-report /opt/ablestack-capture-report/hci.example.json --check
           docker exec -i --user reporttest --env HOME=/home/reporttest "$container" bash -s <<'TEST'
@@ -54,4 +55,5 @@ jobs:
             exit 1
           fi
           python3 /opt/ablestack-capture-report/selftest.py --case hci-dashboards --out "$HOME/report-test"
+          python3 /opt/ablestack-capture-report/test-wizard.py
           TEST

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"unicode"
@@ -58,7 +59,7 @@ func createSiteConfig(input *bufio.Reader, path string, options executionOptions
 	}
 	fd := int(os.Stdin.Fd())
 	if !term.IsTerminal(fd) {
-		return consoleError("Windows 터미널이나 PowerShell에서 설정을 실행하세요", "Run the setup in Windows Terminal or PowerShell.")
+		return consoleError("터미널에서 설정을 실행하세요", "Run the setup in a terminal.")
 	}
 	fmt.Println(consoleText("ABLESTACK 현장 설정", "ABLESTACK site setup"))
 	fmt.Println(consoleText("입력한 계정 정보는 설정 JSON에 평문으로 저장됩니다.", "Credentials are stored as plain text in the configuration JSON."))
@@ -131,17 +132,19 @@ func (w *siteSetup) collect(options executionOptions) siteConfig {
 	mode := modes[w.ask(consoleText("구성 유형 (1 HCI / 2 VM / 3 Standalone)", "Deployment type (1 HCI / 2 VM / 3 Standalone)"), "", consoleText("1, 2, 3 중 하나를 입력하세요.", "Enter 1, 2, or 3."), func(value string) bool {
 		return modes[value] != ""
 	})]
-	if options.NetworkMode == "" {
-		options.NetworkMode = w.networkMode(defaultNetworkMode())
-	}
-	if options.WindowsVersion == "" {
-		options.WindowsVersion = w.windowsVersion("auto")
-	}
-	if options.Browser == "" {
-		choices := map[string]string{"1": "chrome", "2": "edge", "3": "auto"}
-		options.Browser = choices[w.ask(consoleText("캡처 브라우저 (1 Chrome / 2 Edge / 3 자동)", "Capture browser (1 Chrome / 2 Edge / 3 Auto)"), "3", consoleText("1, 2, 3 중 하나를 입력하세요.", "Enter 1, 2, or 3."), func(value string) bool {
-			return choices[value] != ""
-		})]
+	if runtime.GOOS != "linux" {
+		if options.NetworkMode == "" {
+			options.NetworkMode = w.networkMode(defaultNetworkMode())
+		}
+		if options.WindowsVersion == "" {
+			options.WindowsVersion = w.windowsVersion("auto")
+		}
+		if options.Browser == "" {
+			choices := map[string]string{"1": "chrome", "2": "edge", "3": "auto"}
+			options.Browser = choices[w.ask(consoleText("캡처 브라우저 (1 Chrome / 2 Edge / 3 자동)", "Capture browser (1 Chrome / 2 Edge / 3 Auto)"), "3", consoleText("1, 2, 3 중 하나를 입력하세요.", "Enter 1, 2, or 3."), func(value string) bool {
+				return choices[value] != ""
+			})]
+		}
 	}
 	minHosts := 1
 	if mode == "hci" {
