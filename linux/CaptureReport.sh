@@ -3,17 +3,26 @@ set -euo pipefail
 
 app=$(dirname -- "$(readlink -f -- "$0")")
 
+if ! package_query=$(type -P aspkg || type -P rpm); then
+    echo '패키지 설치 여부를 확인할 aspkg 또는 rpm을 찾을 수 없습니다.' >&2
+    exit 1
+fi
+
 echo '캡처에 필요한 패키지 설치 여부를 확인하고 있습니다.'
 target=$(<"$app/rocky-target")
 mapfile -t packages < "$app/packages.txt"
 missing=()
 for package in "${packages[@]}"; do
-    if ! /usr/bin/rpm -q --quiet --whatprovides "$package"; then
+    if ! "$package_query" -q --quiet --whatprovides "$package"; then
         missing+=("$package")
     fi
 done
 if (( ${#missing[@]} )); then
-    installer=(/usr/bin/dnf)
+    if ! package_manager=$(type -P aspm || type -P dnf); then
+        echo '누락된 패키지를 설치할 aspm 또는 dnf를 찾을 수 없습니다.' >&2
+        exit 1
+    fi
+    installer=("$package_manager")
     if (( EUID != 0 )); then
         if ! command -v sudo >/dev/null; then
             echo '첫 패키지 설치에는 sudo가 필요합니다. 현장 관리자에게 문의하세요.' >&2
@@ -26,7 +35,7 @@ if (( ${#missing[@]} )); then
     options=(--noplugins)
     action=install
     if [[ "$target" == 9.8 ]]; then
-        installed=$(/usr/bin/rpm -qa --qf '%{NAME},')
+        installed=$("$package_query" -qa --qf '%{NAME},')
         options=(
             --setopt=plugins=True --setopt="pluginpath=$app/dnf-plugins"
             --setopt="pluginconfpath=$app/dnf-plugins" --setopt=obsoletes=False --nobest

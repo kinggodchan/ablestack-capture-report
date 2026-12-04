@@ -1,10 +1,11 @@
-%global appdir /opt/ablestack-capture-report
+%global ablestackdir %{_datadir}/ablestack
+%global appdir %{ablestackdir}/capture-report
 %global debug_package %{nil}
 %global _build_id_links none
 %global _binary_payload w3.zstdio
 
 Name:           ablestack-capture-report
-Version:        1.3.0
+Version:        1.3.1
 Release:        1%{?dist}
 Summary:        ABLESTACK capture reports for offline Rocky Linux 9 systems
 License:        LicenseRef-CaptureReport AND LicenseRef-Bundled-RPMs
@@ -41,7 +42,8 @@ cp -a dnf-plugins %{buildroot}%{appdir}/
 %endif
 install -m 0644 packages.txt rpm-manifest.tsv rocky-target %{buildroot}%{appdir}/
 install -m 0755 launcher CaptureReport.sh %{buildroot}%{appdir}/
-ln -s %{appdir}/CaptureReport.sh %{buildroot}%{_bindir}/ablestack-capture-report
+ln -s capture-report/CaptureReport.sh %{buildroot}%{ablestackdir}/CaptureReport.sh
+ln -s %{ablestackdir}/CaptureReport.sh %{buildroot}%{_bindir}/ablestack-capture-report
 
 %pre
 if ! /usr/bin/getent passwd ablestack-capture >/dev/null; then
@@ -50,5 +52,7 @@ if ! /usr/bin/getent passwd ablestack-capture >/dev/null; then
 fi
 
 %files
+%dir %{ablestackdir}
+%{ablestackdir}/CaptureReport.sh
 %{appdir}
 %{_bindir}/ablestack-capture-report
