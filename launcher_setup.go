@@ -173,7 +173,7 @@ func (w *siteSetup) collect(options executionOptions) siteConfig {
 				return textWithin(42)(value) && !names[value]
 			})
 		names[name] = true
-		host := w.target(name, 9090, allowUntrusted)
+		host := w.target(name, 19090, allowUntrusted)
 		host.Account = "cockpit"
 		if !shared {
 			if hostCount > 1 {
@@ -198,11 +198,11 @@ func (w *siteSetup) collect(options executionOptions) siteConfig {
 	}
 
 	if mode == "hci" {
-		config.Services["glue"], config.Accounts["glue"] = w.service("glue", "Glue", 8443, allowUntrusted)
+		config.Services["glue"], config.Accounts["glue"] = w.service("glue", "Glue", 18443, allowUntrusted)
 	}
-	config.Services["mold"], config.Accounts["mold"] = w.service("mold", "Mold", 8080, allowUntrusted)
+	config.Services["mold"], config.Accounts["mold"] = w.service("mold", "Mold", 18080, allowUntrusted)
 	config.Services["wall"] = siteTarget{
-		Name: "Wall", Port: w.port("Wall", 8081), Account: "wall",
+		Name: "Wall", Port: w.port("Wall", 18081), Account: "wall",
 		AllowUntrustedTLS: allowUntrusted, SettleSeconds: 4,
 	}
 	config.Accounts["wall"] = w.account("Wall")

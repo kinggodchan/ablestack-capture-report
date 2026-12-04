@@ -9,10 +9,10 @@ from urllib.parse import urljoin, urlsplit
 from capture_pages import WALL_DASHBOARDS, expand_pages
 
 KINDS = {
-    "cockpit": ("Cube · 호스트 콘솔", "https", 9090, "/"),
-    "glue": ("Glue · 스토리지 대시보드", "https", 8443, "/"),
-    "mold": ("Mold · 클라우드 대시보드", "http", 8080, "/client/"),
-    "wall": ("Wall · 모니터링 대시보드", "https", 8081, "/"),
+    "cockpit": ("Cube · 호스트 콘솔", "https", 19090, "/"),
+    "glue": ("Glue · 스토리지 대시보드", "https", 18443, "/"),
+    "mold": ("Mold · 클라우드 대시보드", "http", 18080, "/client/"),
+    "wall": ("Wall · 모니터링 대시보드", "https", 18081, "/"),
 }
 FIELDS = {"name", "ip", "port", "url", "login_url", "account", "selectors", "ready_text",
           "allow_untrusted_tls", "settle_seconds", "timeout_seconds", "domain", "expected_route"}

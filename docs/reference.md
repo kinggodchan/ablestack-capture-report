@@ -8,7 +8,7 @@
 
 관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
-포트에서 Enter를 누르면 Cube `9090`, Glue `8443`, Mold `8080`, Wall `8081`을 사용합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
+포트에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 직접 입력합니다. 기존 `site.json`에 포트 번호나 전체 URL을 적어 둔 경우 그 값을 사용하고, 포트를 생략한 IP 설정에는 새 기본값을 적용합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
 
 새 현장 설정에서 신뢰되지 않는 HTTPS 인증서 허용의 기본값은 `y`입니다. 인증서 검증을 적용하려면 `n`을 입력합니다.
 
@@ -114,10 +114,10 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 
 | 대상 | 기본 주소 |
 |---|---|
-| Cube Cockpit | `https://호스트IP:9090/` |
-| Glue | `https://SCVM-IP:8443/` |
-| Mold | `http://CCVM-IP:8080/client/` |
-| Wall | `https://CCVM-IP:8081/` (로그인 `/login`) |
+| Cube Cockpit | `https://호스트IP:19090/` |
+| Glue | `https://SCVM-IP:18443/` |
+| Mold | `http://CCVM-IP:18080/client/` |
+| Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
 Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. 현장 주소나 포트가 다르면 전체 URL을 지정합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 
@@ -142,8 +142,8 @@ Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. 현장 주소나 포
 ```json
 {
   "name": "Wall 종합 대시보드",
-  "login_url": "https://wall.example.com:8081/login",
-  "url": "https://wall.example.com:8081/d/actual-uid/overview?from=now-1h&to=now",
+  "login_url": "https://wall.example.com:18081/login",
+  "url": "https://wall.example.com:18081/d/actual-uid/overview?from=now-1h&to=now",
   "expected_route": "/d/actual-uid/",
   "selectors": {"ready": "[data-testid*='Panel content'] canvas"},
   "ready_text": "호스트 현황",

@@ -33,15 +33,15 @@
   "services": {
     "mold": {
       "name": "Mold",
-      "url": "http://192.0.2.30:8080/client/",
+      "url": "http://192.0.2.30:18080/client/",
       "allow_untrusted_tls": false
     },
     "wall": {
       "name": "Wall",
-      "url": "https://192.0.2.30:8081/",
+      "url": "https://192.0.2.30:18081/",
       "settle_seconds": 4,
       "allow_untrusted_tls": false,
-      "login_url": "https://192.0.2.30:8081/login"
+      "login_url": "https://192.0.2.30:18081/login"
     }
   }
 }

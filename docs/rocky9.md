@@ -12,15 +12,15 @@ Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 �
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.3.1/ablestack-capture-report-1.3.1-1.el9_8.x86_64.rpm) |
-| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.3.1/ablestack-capture-report-1.3.1-1.el9.x86_64.rpm) |
+| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.0/ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm) |
+| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.0/ablestack-capture-report-1.4.0-1.el9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.3.1-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
@@ -30,13 +30,13 @@ sha256sum -c ablestack-capture-report-1.3.1-1.el9_8.x86_64.rpm.sha256
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.3.1-1.el9_8.x86_64.rpm
+sudo rpm -Uvh ./ablestack-capture-report-1.4.0-1.el9_8.x86_64.rpm
 ```
 
 ### 일반 Rocky Linux 9 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.3.1-1.el9.x86_64.rpm
+sudo rpm -Uvh ./ablestack-capture-report-1.4.0-1.el9.x86_64.rpm
 ```
 
 설치를 마치면 `/usr/share/ablestack/CaptureReport.sh`로 실행할 수 있습니다. 프로그램과 폐쇄망용 패키지 파일은 `/usr/share/ablestack/capture-report/`에 설치됩니다. 위 명령으로 기존 버전도 업그레이드할 수 있습니다.
@@ -57,6 +57,8 @@ bash /usr/share/ablestack/CaptureReport.sh
 2. 작업 폴더에 `site.json`이 있으면 기존 설정을 사용할지 묻습니다. `y`를 누르면 기존 설정으로 진행합니다. `n`을 누르면 새 값을 입력하고 이전 파일을 `site.backup-*.json`으로 보관합니다.
 3. 새 설정에서는 **HCI, VM, Standalone** 중 현장 구성을 고릅니다. 작업명, 작업자, 호스트 수, Cube의 IP·포트·계정을 입력합니다. Mold와 Wall 계정도 입력하고, HCI에서는 Glue의 IP·포트·계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용합니다.
 4. 입력을 마치면 같은 폴더에 `site.json`을 저장하고 바로 캡처를 시작합니다. 콘솔 마지막에 표시된 경로 또는 `output/<실행번호>/report.pptx`에서 보고서를 엽니다.
+
+포트 질문에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 해당 번호를 입력하세요.
 
 비밀번호를 입력하는 동안에는 화면에 글자가 나오지 않습니다. 다음부터는 `ablestack-capture-report` 명령으로도 같은 스크립트를 실행할 수 있습니다. 기존 설정의 캡처 목록만 확인하려면 `ablestack-capture-report site.json --check`를 실행합니다.
 

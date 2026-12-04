@@ -99,16 +99,16 @@ def run_test():
             name = f"ablecube{index}"
             responses.extend([
                 (f"Cube {index} name [{name}]", ""), (f"{name} IP", "127.0.0.1"),
-                (f"{name} port [9090]", str(port)), (f"{name} username", name),
+                (f"{name} port [19090]", "" if index == 1 else str(port)), (f"{name} username", name),
                 (f"{name} password (hidden)", password),
             ])
         responses.extend([
             ("Master host number [1]", "2"),
-            ("Glue IP", "127.0.0.1"), ("Glue port [8443]", str(port)),
+            ("Glue IP", "127.0.0.1"), ("Glue port [18443]", ""),
             ("Glue username", "glue"), ("Glue password (hidden)", password),
-            ("Mold IP", "127.0.0.1"), ("Mold port [8080]", str(port)),
+            ("Mold IP", "127.0.0.1"), ("Mold port [18080]", ""),
             ("Mold username", "mold"), ("Mold password (hidden)", password),
-            ("Wall port [8081]", str(port)), ("Wall username", "wall"), ("Wall password (hidden)", password),
+            ("Wall port [18081]", ""), ("Wall username", "wall"), ("Wall password (hidden)", password),
         ])
         logs = run_wizard(folder, responses, 1)
         assert password not in logs
@@ -116,9 +116,11 @@ def run_test():
         assert config_path.stat().st_mode & 0o777 == 0o600
         assert next(folder.glob("site.backup-*.json")).read_bytes() == original
         assert saved["deployment_type"] == "hci" and saved["master_host"] == "ablecube2"
-        assert [host["port"] for host in saved["hosts"]] == [port, port]
+        assert [host["port"] for host in saved["hosts"]] == [19090, port]
         assert [host["account"] for host in saved["hosts"]] == ["cockpit_1", "cockpit_2"]
-        assert saved["services"]["wall"]["port"] == port and "ip" not in saved["services"]["wall"]
+        assert saved["services"]["glue"]["port"] == 18443
+        assert saved["services"]["mold"]["port"] == 18080
+        assert saved["services"]["wall"]["port"] == 18081 and "ip" not in saved["services"]["wall"]
         assert saved["services"]["glue"]["ip"] == "127.0.0.1"
         assert len(list((folder / "output").glob("*/report.pptx"))) == 2
         print(f"Rocky Linux wizard verified for UID {os.geteuid()}: "
