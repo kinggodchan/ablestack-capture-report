@@ -8,12 +8,12 @@ Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 �
 
 ## 1. 설치 파일 가져오기
 
-[릴리스 페이지](https://github.com/mincheol-jeong/ablestack-capture-report/releases/latest)의 **Assets**에서 현장에 맞는 RPM을 받으세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
+`cat /etc/rocky-release`에 나온 버전을 보고 아래에서 RPM을 고르세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| Rocky Linux 9 일반 환경 | `ablestack-capture-report-1.2.0-1.el9.x86_64.rpm` |
-| 시스템 패키지 버전을 고정하는 Rocky Linux **9.8** 환경 | `ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm` |
+| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.2.0/ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm) |
+| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.2.0/ablestack-capture-report-1.2.0-1.el9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
@@ -25,15 +25,23 @@ sha256sum -c ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm.sha256
 
 ## 2. RPM 설치하기
 
-설치 파일이 있는 곳에서 다음 명령을 실행합니다. 일반 RPM을 받은 경우 파일명을 그에 맞게 입력하세요.
+설치 파일이 있는 폴더에서 받은 RPM에 맞는 명령을 실행하세요.
+
+### Rocky Linux 9.8 전용 RPM
 
 ```bash
 sudo rpm -Uvh ./ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm
 ```
 
+### 일반 Rocky Linux 9 RPM
+
+```bash
+sudo rpm -Uvh ./ablestack-capture-report-1.2.0-1.el9.x86_64.rpm
+```
+
 설치를 마치면 프로그램과 `CaptureReport.sh`가 `/opt/ablestack-capture-report/`에 생깁니다. 필요한 패키지 파일도 이 폴더 안에 준비됩니다.
 
-네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 PPTX 생성을 확인했습니다. 9.8은 초기 설치 상태와 마지막 9.8 업데이트를 적용한 상태에서 시험했고, 두 환경 모두 설치 전후의 기존 RPM 버전이 일치했습니다.
+네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 PPTX 생성을 확인했습니다. 9.8은 초기 설치 상태와 마지막 9.8 업데이트를 적용한 상태에서 시험했고, 두 9.8 환경 모두 설치 전후의 기존 RPM 버전이 일치했습니다.
 
 ## 3. 터미널에서 설정하고 보고서 만들기
 
