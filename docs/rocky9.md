@@ -12,40 +12,40 @@ Rocky Linux 9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 �
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.2.0/ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm) |
-| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.2.0/ablestack-capture-report-1.2.0-1.el9.x86_64.rpm) |
+| **Rocky Linux 9.8** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.3.0/ablestack-capture-report-1.3.0-1.el9_8.x86_64.rpm) |
+| **그 외 Rocky Linux 9** | [일반 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.3.0/ablestack-capture-report-1.3.0-1.el9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.3.0-1.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
 
-설치 파일이 있는 폴더에서 받은 RPM에 맞는 명령을 실행하세요.
+설치 파일이 있는 폴더에서 받은 RPM에 맞는 명령을 실행하세요. 이미 `root`로 로그인했다면 명령 앞의 `sudo`를 빼면 됩니다.
 
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.2.0-1.el9_8.x86_64.rpm
+sudo rpm -Uvh ./ablestack-capture-report-1.3.0-1.el9_8.x86_64.rpm
 ```
 
 ### 일반 Rocky Linux 9 RPM
 
 ```bash
-sudo rpm -Uvh ./ablestack-capture-report-1.2.0-1.el9.x86_64.rpm
+sudo rpm -Uvh ./ablestack-capture-report-1.3.0-1.el9.x86_64.rpm
 ```
 
 설치를 마치면 프로그램과 `CaptureReport.sh`가 `/opt/ablestack-capture-report/`에 생깁니다. 필요한 패키지 파일도 이 폴더 안에 준비됩니다.
 
-네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 PPTX 생성을 확인했습니다. 9.8은 초기 설치 상태와 마지막 9.8 업데이트를 적용한 상태에서 시험했고, 두 9.8 환경 모두 설치 전후의 기존 RPM 버전이 일치했습니다.
+네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 `root`·일반 사용자의 PPTX 생성을 확인했습니다. 9.8 전용 RPM은 의존성 설치 전후의 기존 RPM 버전이 모두 일치했습니다.
 
 ## 3. 터미널에서 설정하고 보고서 만들기
 
-보고서를 저장할 폴더를 만들고 **일반 사용자**로 실행하세요.
+보고서를 저장할 폴더를 만들고 실행하세요. `root`와 일반 사용자 모두 같은 명령을 사용합니다.
 
 ```bash
 mkdir -p ~/ablestack-report
@@ -53,12 +53,14 @@ cd ~/ablestack-report
 bash /opt/ablestack-capture-report/CaptureReport.sh
 ```
 
-1. 스크립트는 필요한 패키지가 준비되어 있는지 확인합니다. 설치가 필요하면 `sudo`를 사용해 RPM에 들어 있는 패키지로 설치합니다. 환경에 따라 이때 `sudo` 비밀번호를 묻습니다.
+1. 스크립트는 필요한 패키지가 준비되어 있는지 확인합니다. 빠진 패키지는 RPM에 들어 있는 파일로 설치합니다. `root`는 바로 설치하고, 일반 사용자는 이때 `sudo` 비밀번호를 입력해야 할 수 있습니다.
 2. 작업 폴더에 `site.json`이 있으면 기존 설정을 사용할지 묻습니다. `y`를 누르면 기존 설정으로 진행합니다. `n`을 누르면 새 값을 입력하고 이전 파일을 `site.backup-*.json`으로 보관합니다.
 3. 새 설정에서는 **HCI, VM, Standalone** 중 현장 구성을 고릅니다. 작업명, 작업자, 호스트 수, Cube의 IP·포트·계정을 입력합니다. Mold와 Wall 계정도 입력하고, HCI에서는 Glue의 IP·포트·계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용합니다.
 4. 입력을 마치면 같은 폴더에 `site.json`을 저장하고 바로 캡처를 시작합니다. 콘솔 마지막에 표시된 경로 또는 `output/<실행번호>/report.pptx`에서 보고서를 엽니다.
 
 비밀번호를 입력하는 동안에는 화면에 글자가 나오지 않습니다. 다음부터는 `ablestack-capture-report` 명령으로도 같은 스크립트를 실행할 수 있습니다. 기존 설정의 캡처 목록만 확인하려면 `ablestack-capture-report site.json --check`를 실행합니다.
+
+`root`로 실행하면 새 설정과 보고서 파일의 소유자는 `root`입니다. ChromeDriver와 Chromium은 RPM이 만든 `ablestack-capture` 시스템 계정으로 실행하며, Chromium의 기본 샌드박스를 사용합니다.
 
 HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에서 직접 수행하고, 결과는 PPTX에 직접 작성하세요.
 

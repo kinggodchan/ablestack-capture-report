@@ -66,6 +66,7 @@ ERRORS = {
     "SSH 또는 패키지 조회 실패.": "SSH or package query failed. Check the Cube SSH keys, host key, and aspkg.",
     "터미널 명령 실패.": "A terminal command failed. Check permissions for uname and aspkg on the Cube.",
     "캡처용 터미널 화면이 변경": "The terminal changed during capture.",
+    "캡처용 시스템 계정을 사용할 수 없습니다.": "The capture system account is unavailable. Check the Rocky Linux RPM installation.",
     "목록 상단에서 열 제목": "The column headings are obscured at the top of the list.",
     "목록 하단에서 열 제목": "The column headings are obscured at the bottom of the list.",
     "목록 하단에 표시할 열 제목": "Could not find the column headings for the bottom of the list.",

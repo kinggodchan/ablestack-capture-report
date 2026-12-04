@@ -61,7 +61,7 @@ def run_wizard(folder, responses, expected_code):
 def run_test():
     password = uuid4().hex
     token = uuid4().hex
-    with (TemporaryDirectory() as directory, socket.socket() as unused,
+    with (TemporaryDirectory(dir=Path.home()) as directory, socket.socket() as unused,
           ThreadingHTTPServer(("127.0.0.1", 0), handler_for(password, token)) as server):
         folder = Path(directory)
         config_path = folder / "site.json"
@@ -84,6 +84,7 @@ def run_test():
             assert config_path.read_bytes() == original
             report = next((folder / "output").glob("*/report.pptx"))
             verify_run(report.parent, expected, [password, token], False)
+            assert report.stat().st_uid == os.geteuid()
         finally:
             server.shutdown()
             worker.join()
@@ -120,7 +121,8 @@ def run_test():
         assert saved["services"]["wall"]["port"] == port and "ip" not in saved["services"]["wall"]
         assert saved["services"]["glue"]["ip"] == "127.0.0.1"
         assert len(list((folder / "output").glob("*/report.pptx"))) == 2
-        print("Rocky Linux wizard verified: setup, backup, password masking, and PPTX generation")
+        print(f"Rocky Linux wizard verified for UID {os.geteuid()}: "
+              "setup, backup, password masking, and PPTX generation")
 
 
 if __name__ == "__main__":

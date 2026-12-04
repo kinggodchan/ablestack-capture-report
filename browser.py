@@ -7,8 +7,10 @@ import shlex
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from contextlib import contextmanager, suppress
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -721,7 +723,7 @@ class Driver:
         binary = os.environ.get("CHROME_BIN") or next((shutil.which(name) for name in
                   ("chromium-browser", "chromium", "google-chrome-stable", "google-chrome") if shutil.which(name)), None)
         if binary:
-            options["binary"] = binary
+            options["binary"] = os.path.abspath(binary)
         default_timeout = self.timeout
         self.timeout = target["timeout_seconds"]
         try:
@@ -813,17 +815,48 @@ def ready_for_capture(driver, target, css):
 
 
 @contextmanager
+def local_driver_permissions():
+    if sys.platform != "linux" or os.geteuid() != 0:
+        yield {}
+        return
+
+    import pwd
+
+    error = "캡처용 시스템 계정을 사용할 수 없습니다. Rocky Linux RPM 설치를 확인합니다."
+    try:
+        account = pwd.getpwnam("ablestack-capture")
+    except KeyError:
+        raise CaptureError(error) from None
+    if account.pw_uid == 0 or account.pw_gid == 0 or os.path.basename(account.pw_shell) != "nologin":
+        raise CaptureError(error)
+
+    # ChromeDriver and Chromium share a private home outside the caller's workspace.
+    with TemporaryDirectory(prefix="capture-browser-", dir="/tmp") as home:
+        os.chown(home, account.pw_uid, account.pw_gid)
+        env = {**os.environ, "HOME": home, "TMPDIR": home, "XDG_RUNTIME_DIR": home,
+               "USER": account.pw_name, "LOGNAME": account.pw_name}
+        for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "DBUS_SESSION_BUS_ADDRESS"):
+            env.pop(key, None)
+        yield {"user": account.pw_uid, "group": account.pw_gid, "extra_groups": [],
+               "cwd": home, "env": env, "umask": 0o077, "start_new_session": True,
+               "stdin": subprocess.DEVNULL}
+
+
+@contextmanager
 def local_driver(timeout):
-    binary = os.environ.get("CHROMEDRIVER", "chromedriver")
-    if not shutil.which("curl") or not shutil.which(binary):
+    binary = shutil.which(os.environ.get("CHROMEDRIVER", "chromedriver"))
+    if not shutil.which("curl") or not binary:
         raise CaptureError("관리 PC에 curl과 ChromeDriver를 설치하거나 CHROMEDRIVER 경로를 지정합니다.")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     prefix = "/capture-" + uuid4().hex
     driver = Driver(f"http://127.0.0.1:{port}{prefix}", timeout)
-    with subprocess.Popen([binary, f"--port={port}", f"--url-base={prefix}"],
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+    command = [os.path.abspath(binary), f"--port={port}", f"--url-base={prefix}"]
+    with (
+        local_driver_permissions() as permissions,
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **permissions) as process,
+    ):
         try:
             end = time.monotonic() + 12
             while time.monotonic() < end and process.poll() is None:

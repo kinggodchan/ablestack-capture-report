@@ -44,27 +44,10 @@ jobs:
           if [[ "$ROCKY_TARGET" == 9.8 ]]; then
             base_image=rockylinux/rockylinux@sha256:ed654c694190a670bb5c33f68995b862214fc96ffbdca95e07a8935ba0a3717d
           fi
-          docker build --build-arg "BASE_IMAGE=$base_image" --build-arg "ROCKY_TARGET=$ROCKY_TARGET" \
-            -t capture-report-rocky9-test - <<'DOCKERFILE'
-          ARG BASE_IMAGE
-          FROM ${BASE_IMAGE}
-          ARG ROCKY_TARGET
-          RUN if [ "$ROCKY_TARGET" = 9.8 ]; then \
-                dnf -y --noplugins --disablerepo='*' \
-                  --repofrompath=rocky98-base,https://download.rockylinux.org/vault/rocky/9.8/BaseOS/x86_64/kickstart/ \
-                  --repofrompath=rocky98-app,https://download.rockylinux.org/vault/rocky/9.8/AppStream/x86_64/kickstart/ \
-                  --enablerepo=rocky98-base,rocky98-app \
-                  --setopt=rocky98-base.gpgcheck=1 --setopt=rocky98-app.gpgcheck=1 \
-                  --setopt=rocky98-base.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9 \
-                  --setopt=rocky98-app.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9 install sudo; \
-              else \
-                dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream install sudo; \
-              fi && dnf clean all
-          DOCKERFILE
           # Allow Chromium's sandbox to start in the disposable, network-isolated test container.
           container=$(docker run -d --network none --cap-add SYS_ADMIN \
             --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-            -v "${installer[0]}:/installer.rpm:ro" capture-report-rocky9-test sleep infinity)
+            -v "${installer[0]}:/installer.rpm:ro" "$base_image" sleep infinity)
           trap 'docker rm -f "$container" >/dev/null' EXIT
           docker exec "$container" cat /etc/rocky-release
           rpm_list() {
@@ -73,9 +56,7 @@ jobs:
           rpm_list > "$RUNNER_TEMP/before.rpms"
           docker exec "$container" rpm -Uvh /installer.rpm
           docker exec "$container" rpm -V ablestack-capture-report
-          docker exec "$container" useradd --create-home reporttest
-          docker exec "$container" sh -c 'printf "%s\n" "reporttest ALL=(root) NOPASSWD: /usr/bin/dnf" > /etc/sudoers.d/reporttest && chmod 0440 /etc/sudoers.d/reporttest'
-          docker exec --user reporttest --env HOME=/home/reporttest "$container" \
+          docker exec "$container" \
             /opt/ablestack-capture-report/CaptureReport.sh /opt/ablestack-capture-report/hci.example.json --check
           docker exec "$container" rpm -q python3 chromium chromedriver google-noto-sans-cjk-ttc-fonts
           if [[ "$ROCKY_TARGET" == 9.8 ]]; then
@@ -90,6 +71,9 @@ jobs:
           fi
           docker cp selftest.py "$container:/opt/ablestack-capture-report/selftest.py"
           docker cp linux/test-wizard.py "$container:/opt/ablestack-capture-report/test-wizard.py"
+          docker exec --user root --env HOME=/root "$container" \
+            python3 /opt/ablestack-capture-report/test-wizard.py
+          docker exec "$container" useradd --create-home reporttest
           docker exec --user reporttest --env HOME=/home/reporttest "$container" \
             ablestack-capture-report /opt/ablestack-capture-report/hci.example.json --check
           docker exec -i --user reporttest --env HOME=/home/reporttest "$container" bash -s <<'TEST'

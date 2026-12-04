@@ -4,7 +4,7 @@
 %global _binary_payload w3.zstdio
 
 Name:           ablestack-capture-report
-Version:        1.2.0
+Version:        1.3.0
 Release:        1%{?dist}
 Summary:        ABLESTACK capture reports for offline Rocky Linux 9 systems
 License:        LicenseRef-CaptureReport AND LicenseRef-Bundled-RPMs
@@ -20,6 +20,8 @@ Requires:       rocky-release < 10
 %endif
 Requires:       dnf
 Requires:       rpm
+Requires(pre):  shadow-utils
+Requires(pre):  /usr/bin/getent
 
 %description
 Installs the ABLESTACK capture report launcher and a signed-package RPM
@@ -40,6 +42,12 @@ cp -a dnf-plugins %{buildroot}%{appdir}/
 install -m 0644 packages.txt rpm-manifest.tsv rocky-target %{buildroot}%{appdir}/
 install -m 0755 launcher CaptureReport.sh %{buildroot}%{appdir}/
 ln -s %{appdir}/CaptureReport.sh %{buildroot}%{_bindir}/ablestack-capture-report
+
+%pre
+if ! /usr/bin/getent passwd ablestack-capture >/dev/null; then
+    /usr/sbin/useradd --system --user-group --no-create-home \
+        --home-dir /nonexistent --shell /sbin/nologin ablestack-capture
+fi
 
 %files
 %{appdir}
