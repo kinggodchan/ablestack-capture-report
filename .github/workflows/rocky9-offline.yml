@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -51,11 +51,7 @@ jobs:
               --user-data-dir="$HOME/chromium-smoke" --dump-dom about:blank \
               > "$HOME/chromium.html" 2> "$HOME/chromium.log"; then
             cat "$HOME/chromium.log" >&2
-            # Only the disposable test container loads synthetic localhost pages.
-            grep -Eq 'No usable sandbox|Failed to move to new namespace|SUID sandbox helper binary' "$HOME/chromium.log"
-            printf '#!/bin/sh\nexec "%s" --no-sandbox "$@"\n' "$browser" > "$HOME/chromium-test"
-            chmod 0755 "$HOME/chromium-test"
-            export CHROME_BIN="$HOME/chromium-test"
+            exit 1
           fi
           python3 /opt/ablestack-capture-report/selftest.py --case hci-dashboards --out "$HOME/report-test"
           TEST
