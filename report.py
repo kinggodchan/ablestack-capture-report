@@ -61,8 +61,6 @@ SCREEN_NOTES = {
 }
 TERMINAL_TOPICS = {"터미널": "Cube", "SCVM 터미널": "SCVM", "CCVM 터미널": "CCVM"}
 TERMINAL_DETAIL = "실행 중인 커널 버전, CloudStack 패키지, CA 인증서 패키지"
-SECTION_RESULTS = {"상단": "열 제목과 목록의 첫 부분을 기록했습니다.",
-                   "하단": "열 제목과 목록의 마지막 부분을 기록했습니다."}
 for prefix, uri in (("p", P), ("a", A), ("r", R)):
     ET.register_namespace(prefix, uri)
 
@@ -145,17 +143,14 @@ def write_report(folder, project, operator, rows, stamp, evidence=()):
         summary, detail = SCREEN_NOTES.get(kind, {}).get(screen, (summary, detail))
         terminal = TERMINAL_TOPICS.get(screen) if kind == "cockpit" else None
         heading = f"{screen} 화면" if screen else "대상 화면"
-        result = SECTION_RESULTS.get(r.get("section"), "대상 화면의 표시 내용을 구축 증빙으로 기록했습니다.")
         if terminal:
             topic, detail = f"{terminal} / 패키지 확인", TERMINAL_DETAIL
             summary = f"{terminal} 터미널에서 시스템 환경과 패키지 설치 내역을 확인합니다."
             heading = "터미널 접속 및 패키지 확인"
-            result = "커널 버전과 CloudStack 및 CA 인증서 패키지 조회 결과를 기록했습니다."
         fields = {"KIND": f"ABLESTACK / {topic}", "NAME": r["name"].replace(" · ", " "), "SUBTITLE": summary.rstrip("."),
-                  "EVIDENCE_HEADING": heading, "FIGURE": f"그림 {index:02d}. {heading}", "DETAIL_LABEL": "확인 항목",
+                  "EVIDENCE_HEADING": heading, "DETAIL_LABEL": "확인 항목",
                   "DETAIL": detail, "ADDRESS_LABEL": "대상 주소", "ADDRESS": r["endpoint"],
                   "TIME_LABEL": "기록 시각", "TIME": r["time"], "PAGE": f"{index:02d}",
-                  "RESULT": result if captured else "대상 화면의 증빙을 확보하지 못했습니다.",
                   "REASON": r.get("reason", "")}
         if captured:
             slides.append((2, fields, folder / r["png"]))
@@ -163,10 +158,9 @@ def write_report(folder, project, operator, rows, stamp, evidence=()):
             slides.append((3, fields, None))
     for index, item in enumerate(evidence, len(slides)):
         fields = {"KIND": f"ABLESTACK / {item['category']}", "NAME": item["name"], "SUBTITLE": item["note"],
-                  "EVIDENCE_HEADING": "제출 증빙", "FIGURE": f"그림 {index:02d}. {item['category']} 증빙",
+                  "EVIDENCE_HEADING": "제출 증빙",
                   "DETAIL_LABEL": "현장 기록", "DETAIL": item["category"], "ADDRESS_LABEL": "",
-                  "ADDRESS": "", "TIME_LABEL": "", "TIME": "", "PAGE": f"{index:02d}",
-                  "RESULT": "현장에서 제출한 이미지를 증빙으로 첨부했습니다."}
+                  "ADDRESS": "", "TIME_LABEL": "", "TIME": "", "PAGE": f"{index:02d}"}
         slides.append((2, fields, folder / item["png"]))
     path = folder / "report.pptx"
     temp = folder / "report.pptx.part"

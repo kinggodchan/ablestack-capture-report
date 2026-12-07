@@ -12,15 +12,15 @@ Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 *
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm) |
-| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9_9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-1.el9_9.x86_64.rpm) |
+| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm) |
+| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9_9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
@@ -30,13 +30,13 @@ ABLESTACK OS에서는 RPM 파일을 `aspkg`로 설치합니다. 설치 파일이
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm
 ```
 
 ### Rocky Linux 9.9용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-1.el9_9.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm
 ```
 
 일반 Rocky Linux에서는 설치 명령에 `rpm -Uvh`를 사용합니다. 같은 명령으로 기존 버전도 업그레이드할 수 있습니다.

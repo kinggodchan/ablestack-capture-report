@@ -16,6 +16,10 @@ case "$target" in
     9.8|9.9) ;;
     *) echo '빌드 대상은 9.8 또는 9.9입니다.' >&2; exit 2 ;;
 esac
+source_rpm=${CAPTURE_RPM_BUNDLE:-}
+if [[ -n "$source_rpm" ]]; then
+    source_rpm=$(readlink -f -- "$source_rpm")
+fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 output_dir=$PWD/dist
@@ -39,8 +43,12 @@ google-noto-sans-cjk-ttc-fonts
 EOF
 mapfile -t packages < "$bundle/packages.txt"
 
+build_dependencies=(createrepo_c epel-release golang rpm-build)
+if [[ -n "$source_rpm" ]]; then
+    build_dependencies+=(cpio)
+fi
 dnf -y --noplugins --disablerepo='*' --enablerepo=baseos,appstream,extras \
-    install createrepo_c epel-release golang rpm-build
+    install "${build_dependencies[@]}"
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "$bundle/launcher" .
 
 # An empty RPM database includes dependencies that happen to be present on the build host.
@@ -70,8 +78,26 @@ download_rocky_packages() {
 }
 
 if [[ "$target" == 9.8 ]]; then
-    rpm_options=(--define 'dist .el9_8' --define 'capture_rocky98 1')
+    rpm_options=(--define 'capture_rocky98 1')
     install -D -m 0644 linux/capture_report_install_only.py "$bundle/dnf-plugins/capture_report_install_only.py"
+else
+    rpm_options=()
+fi
+rpm_options+=(--define "dist .el9_${target#9.}")
+
+if [[ -n "$source_rpm" ]]; then
+    previous_app=./usr/share/ablestack/capture-report
+    install -d "$work/previous"
+    rpm2cpio "$source_rpm" | (
+        cd "$work/previous"
+        cpio -id --quiet --no-absolute-filenames "$previous_app/rpms/*.rpm" "$previous_app/rocky-target"
+    )
+    if [[ "$(<"$work/previous/$previous_app/rocky-target")" != "$target" ]]; then
+        echo '기존 RPM의 빌드 대상이 이번 빌드와 다릅니다.' >&2
+        exit 1
+    fi
+    cp -- "$work/previous/$previous_app/rpms/"*.rpm "$bundle/rpms/"
+elif [[ "$target" == 9.8 ]]; then
     vault=https://download.rockylinux.org/vault/rocky/9.8
     # Keep dependencies from the original 9.8 media and the final 9.8 update snapshot.
     for snapshot in kickstart os; do
@@ -79,7 +105,6 @@ if [[ "$target" == 9.8 ]]; then
             --nobest --setopt='epel.excludepkgs=*.el9_9*'
     done
 else
-    rpm_options=(--define 'dist .el9_9')
     download_rocky_packages "$work/installroot" https://download.rockylinux.org/pub/rocky/9.9 os
 fi
 

@@ -14,6 +14,10 @@ on:
         description: Previous release version for an upgrade test (for example, 1.3.0)
         type: string
         required: false
+      reuse_dependencies:
+        description: Rebuild with the verified dependency RPMs from upgrade_from
+        type: boolean
+        default: false
       ablestack_commands:
         description: Test with aspkg and aspm while blocking rpm and dnf
         type: boolean
@@ -35,10 +39,32 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Build the offline RPM
+      - name: Download the previous RPM for upgrade testing
+        if: inputs.upgrade_from != ''
         run: |
+          [[ "$UPGRADE_FROM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          previous_dist_tag="el9_${ROCKY_TARGET#9.}"
+          if [[ "$ROCKY_TARGET" == 9.9 ]]; then
+            case "$UPGRADE_FROM" in
+              1.2.0|1.3.0|1.4.0|1.4.1) previous_dist_tag=el9 ;;
+            esac
+          fi
+          url="https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v$UPGRADE_FROM/ablestack-capture-report-$UPGRADE_FROM-1.$previous_dist_tag.x86_64.rpm"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/previous.rpm" "$url"
+          checksum=$(curl --fail --location --retry 3 "$url.sha256" | cut -d ' ' -f 1)
+          printf '%s  %s\n' "$checksum" "$RUNNER_TEMP/previous.rpm" | sha256sum --check
+      - name: Build the offline RPM
+        env:
+          REUSE_DEPENDENCIES: ${{ inputs.reuse_dependencies }}
+        run: |
+          source=()
+          if [[ "$REUSE_DEPENDENCIES" == true ]]; then
+            test -f "$RUNNER_TEMP/previous.rpm"
+            source=(-v "$RUNNER_TEMP/previous.rpm:/previous.rpm:ro" -e CAPTURE_RPM_BUNDLE=/previous.rpm)
+          fi
           docker run --rm --platform linux/amd64 \
-            -v "$PWD:/workspace" -w /workspace "$ROCKY_99_IMAGE" bash linux/build-offline.sh "$ROCKY_TARGET"
+            "${source[@]}" -v "$PWD:/workspace" -w /workspace \
+            "$ROCKY_99_IMAGE" bash linux/build-offline.sh "$ROCKY_TARGET"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: capture-report-rocky9-rpm
@@ -61,17 +87,7 @@ jobs:
           fi
           mounts=(-v "${installer[0]}:/installer.rpm:ro")
           if [[ -n "$UPGRADE_FROM" ]]; then
-            [[ "$UPGRADE_FROM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            previous_dist_tag=$dist_tag
-            if [[ "$ROCKY_TARGET" == 9.9 ]]; then
-              case "$UPGRADE_FROM" in
-                1.2.0|1.3.0|1.4.0|1.4.1) previous_dist_tag=el9 ;;
-              esac
-            fi
-            previous=$RUNNER_TEMP/previous.rpm
-            curl --fail --location --retry 3 --output "$previous" \
-              "https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v$UPGRADE_FROM/ablestack-capture-report-$UPGRADE_FROM-1.$previous_dist_tag.x86_64.rpm"
-            mounts+=(-v "$previous:/previous.rpm:ro")
+            mounts+=(-v "$RUNNER_TEMP/previous.rpm:/previous.rpm:ro")
           fi
           # Allow Chromium's sandbox to start in the disposable, network-isolated test container.
           container=$(docker run -d --network none --cap-add SYS_ADMIN \

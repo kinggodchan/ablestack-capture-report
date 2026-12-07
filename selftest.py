@@ -200,6 +200,8 @@ def verify_run(folder, expected, secret_values, with_evidence):
             check(not any(text in copy for text in ("16. 구성 완료", "자동 캡처", "캡처 성공", "서비스 상태 담당자 확인", "{{")),
                   "보고서에 이전 문구 또는 자리표시자가 남음")
             check(TEST_HEADER in copy.splitlines(), "보고서 공통 머리글 누락")
+            check("작업 결과" not in copy.splitlines() and not re.search(r"^그림 \d+\.", copy, re.MULTILINE),
+                  "PPTX 하단에 그림 캡션 또는 작업 결과가 남음")
             if index == 1:
                 check(all(text in copy for text in ("ABLESTACK", data["project"] + " 구축 완료 보고서",
                                                     "작업자", data.get("operator", "미기재"))),

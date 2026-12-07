@@ -6,7 +6,7 @@
 
 Name:           ablestack-capture-report
 Version:        1.4.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        ABLESTACK capture reports for offline Rocky Linux 9 systems
 License:        LicenseRef-CaptureReport AND LicenseRef-Bundled-RPMs
 URL:            https://github.com/mincheol-jeong/ablestack-capture-report
