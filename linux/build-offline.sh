@@ -10,10 +10,11 @@ if (( EUID != 0 )); then
     echo '빌드는 관리자 권한으로 실행하세요.' >&2
     exit 1
 fi
-target=${1:-9}
+target=${1:-9.9}
 case "$target" in
-    9|9.8) ;;
-    *) echo '빌드 대상은 9 또는 9.8입니다.' >&2; exit 2 ;;
+    9) target=9.9 ;;
+    9.8|9.9) ;;
+    *) echo '빌드 대상은 9.8 또는 9.9입니다.' >&2; exit 2 ;;
 esac
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
@@ -53,26 +54,33 @@ download_packages() {
         install --downloadonly --downloaddir="$bundle/rpms" "${packages[@]}"
 }
 
+download_rocky_packages() {
+    local installroot=$1 repository=$2 snapshot=$3 tree repo
+    shift 3
+    local repos=("$@")
+    for tree in BaseOS AppStream CRB; do
+        repo=rocky-${tree,,}
+        repos+=(
+            --repofrompath="$repo,$repository/$tree/x86_64/$snapshot/"
+            --enablerepo="$repo" --setopt="$repo.gpgcheck=True"
+            --setopt="$repo.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9"
+        )
+    done
+    download_packages "$installroot" "${repos[@]}"
+}
+
 if [[ "$target" == 9.8 ]]; then
     rpm_options=(--define 'dist .el9_8' --define 'capture_rocky98 1')
     install -D -m 0644 linux/capture_report_install_only.py "$bundle/dnf-plugins/capture_report_install_only.py"
     vault=https://download.rockylinux.org/vault/rocky/9.8
     # Keep dependencies from the original 9.8 media and the final 9.8 update snapshot.
     for snapshot in kickstart os; do
-        repos=(--nobest --setopt='epel.excludepkgs=*.el9_9*')
-        for tree in BaseOS AppStream CRB; do
-            repo=rocky98-${tree,,}
-            repos+=(
-                --repofrompath="$repo,$vault/$tree/x86_64/$snapshot/"
-                --enablerepo="$repo" --setopt="$repo.gpgcheck=True"
-                --setopt="$repo.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9"
-            )
-        done
-        download_packages "$work/installroot-$snapshot" "${repos[@]}"
+        download_rocky_packages "$work/installroot-$snapshot" "$vault" "$snapshot" \
+            --nobest --setopt='epel.excludepkgs=*.el9_9*'
     done
 else
-    rpm_options=(--define 'dist .el9')
-    download_packages "$work/installroot" --enablerepo=baseos,appstream,crb
+    rpm_options=(--define 'dist .el9_9')
+    download_rocky_packages "$work/installroot" https://download.rockylinux.org/pub/rocky/9.9 os
 fi
 
 cp -- /etc/pki/rpm-gpg/RPM-GPG-KEY-{Rocky-9,EPEL-9} "$bundle/keys/"

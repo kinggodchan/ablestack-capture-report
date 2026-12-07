@@ -12,15 +12,15 @@ Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 *
 
 | 설치 환경 | RPM 파일 |
 | --- | --- |
-| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm) |
-| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.1/ablestack-capture-report-1.4.1-1.el9.x86_64.rpm) |
+| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-1.el9_8.x86_64.rpm) |
+| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9_9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-1.el9_9.x86_64.rpm) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.4.2-1.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
@@ -30,13 +30,13 @@ ABLESTACK OS에서는 RPM 파일을 `aspkg`로 설치합니다. 설치 파일이
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9_8.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-1.el9_8.x86_64.rpm
 ```
 
 ### Rocky Linux 9.9용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.1-1.el9.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-1.el9_9.x86_64.rpm
 ```
 
 일반 Rocky Linux에서는 설치 명령에 `rpm -Uvh`를 사용합니다. 같은 명령으로 기존 버전도 업그레이드할 수 있습니다.
@@ -73,8 +73,8 @@ HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에�
 인터넷에 연결된 Rocky Linux 9.9 x86_64에서 저장소를 내려받고 프로젝트 폴더에서 실행합니다.
 
 ```bash
-sudo bash linux/build-offline.sh
+sudo bash linux/build-offline.sh 9.9
 sudo bash linux/build-offline.sh 9.8
 ```
 
-첫 번째 명령은 9.9용 `el9` RPM을, 두 번째 명령은 9.8 전용 `el9_8` RPM을 `dist/`에 만듭니다. 빌드할 때 Rocky Linux와 EPEL 저장소에서 패키지를 받습니다. 대상 PC에는 완성된 RPM만 옮겨 설치합니다. 설치된 `/usr/share/ablestack/capture-report/rpm-manifest.tsv`에서 포함된 RPM의 버전, 아키텍처, 소스 RPM 이름과 라이선스를 확인할 수 있습니다. [Rocky Linux 저장소 안내](https://docs.rockylinux.org/uk/teams/rel_eng/repo/) · [EPEL ChromeDriver 패키지](https://packages.fedoraproject.org/pkgs/chromium/chromedriver/)
+첫 번째 명령은 9.9용 `el9_9` RPM을, 두 번째 명령은 9.8 전용 `el9_8` RPM을 `dist/`에 만듭니다. 빌드할 때 Rocky Linux와 EPEL 저장소에서 패키지를 받습니다. 대상 PC에는 완성된 RPM만 옮겨 설치합니다. 설치된 `/usr/share/ablestack/capture-report/rpm-manifest.tsv`에서 포함된 RPM의 버전, 아키텍처, 소스 RPM 이름과 라이선스를 확인할 수 있습니다. [Rocky Linux 저장소 안내](https://docs.rockylinux.org/uk/teams/rel_eng/repo/) · [EPEL ChromeDriver 패키지](https://packages.fedoraproject.org/pkgs/chromium/chromedriver/)
