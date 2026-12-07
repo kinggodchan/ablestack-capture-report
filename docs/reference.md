@@ -1,10 +1,10 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.2 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.2)
 
 ## Windows EXE 설정과 명령줄
 
-지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. 실행 테스트는 Windows 10, Windows 11, Windows Server 2022에서 완료했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 현장 환경에서 실행 테스트 후 사용합니다.
+지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. v1.4.2의 최신 EXE는 Windows Server 2022에서 폐쇄망 모드로 PPTX를 생성해 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
 관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
@@ -53,13 +53,13 @@ Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](roc
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 파일명에 `el9_8`이 들어간 전용 RPM을 사용합니다. 해당 RPM은 기존 패키지의 버전 변경이나 제거가 필요한 설치를 중단합니다. Rocky Linux 9.9 기반은 `el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.2-2.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.2-2.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
 RPM으로 설치한 도구는 `root`와 일반 사용자 모두 실행할 수 있습니다. `root`로 실행하면 설정·보고서는 `root` 권한으로 저장되고, ChromeDriver와 브라우저는 `ablestack-capture` 시스템 계정으로 실행됩니다. 브라우저 실행 파일을 직접 지정할 때는 이 계정도 읽고 실행할 수 있는 경로를 사용하세요.
 
-일반 Rocky Linux 9에서 EPEL 저장소를 사용할 수 있는 환경의 설치 예시입니다.
+일반 Rocky Linux에서 소스를 직접 실행할 때 필요한 패키지 설치 예시입니다. 이 방법은 EPEL 저장소에 접속할 수 있는 환경에서 사용합니다.
 
 ```bash
 sudo dnf install epel-release
@@ -68,7 +68,7 @@ chromedriver --version
 chromium-browser --version
 ```
 
-망분리 환경은 관리 PC에 브라우저와 일치하는 드라이버를 미리 설치합니다. 실행 파일을 직접 지정하려면 아래 환경 변수를 사용합니다. 보고서 템플릿은 `Noto Sans CJK KR`을 사용합니다. 한글이 제대로 표시되지 않으면 캡처 PC와 보고서를 열거나 변환하는 PC의 한글 글꼴을 확인합니다.
+폐쇄망에서는 배포용 RPM에 포함된 Chromium과 ChromeDriver를 사용합니다. 별도로 설치한 브라우저와 드라이버를 지정하려면 아래 환경 변수를 사용합니다. 보고서 템플릿은 `Noto Sans CJK KR`을 사용합니다. 한글이 제대로 표시되지 않으면 캡처 PC와 보고서를 열거나 변환하는 PC의 한글 글꼴을 확인합니다.
 
 ```bash
 export CHROME_BIN=/path/to/chrome
@@ -121,7 +121,7 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 | Mold | `http://CCVM-IP:18080/client/` |
 | Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
-Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. 현장 주소나 포트가 다르면 전체 URL을 지정합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
+Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. 현장 포트가 다르면 `port`를 지정합니다. 스킴이나 경로까지 바꾸려면 전체 `url`을 입력합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 
 **호스트별 포트, 화면, 계정이 다른 경우**
 
@@ -167,6 +167,15 @@ export CUBE_REPORT_PASSWORD="$(python3 -c 'from getpass import getpass; print(ge
 
 ## 설정 확인과 Linux 실행
 
+RPM을 설치했다면 보고서를 저장할 폴더에서 다음 명령을 사용합니다. `--check`는 로그인 없이 설정과 캡처 대상을 확인합니다. 실행에 필요한 패키지가 빠졌다면 스크립트가 먼저 내장 저장소에서 설치합니다.
+
+```bash
+ablestack-capture-report site.json --check
+ablestack-capture-report site.json --out ./output
+```
+
+소스 폴더에서 직접 실행할 때는 다음 명령을 사용합니다.
+
 ```bash
 # 실제 로그인 없이 구성과 캡처 대상을 확인합니다.
 python3 capture_report.py site.json --check
@@ -180,11 +189,13 @@ python3 capture_report.py site.json --out ./output
 | 출력물 | 내용 |
 |---|---|
 | `output/<실행번호>/screenshots/*.png` | 캡처에 성공한 원본 화면입니다. 파일명 예시는 `Cube#1-개요.png`, `Glue-물리디스크.png`, `Mold-요약.png`입니다. |
-| `output/<실행번호>/report.pptx` | 표지에는 작업명·작업자·작성일이 들어갑니다. 상세 슬라이드에는 화면, 확인 항목, 대상 주소와 기록 시각이 표시됩니다. 실패한 화면에는 사유가 들어갑니다. |
+| `output/<실행번호>/report.pptx` | 표지에는 작업명·작업자·작성일이 들어갑니다. 상세 슬라이드는 캡처 화면과 오른쪽 작업 상세 정보를 표시하며, 실패한 화면에는 실패 사유가 표시됩니다. |
 | `output/<실행번호>/results.json` | 대상별 성공 여부, 시각, PNG 상대 경로 또는 실패 사유를 기록합니다. |
 | `output/<실행번호>/evidence/*.png` | `verification_evidence`에 등록한 현장 증빙 PNG의 사본입니다. |
 
 종료 코드는 모두 성공하면 `0`, 실패한 대상이 있는 보고서를 생성하면 `1`, 설정 또는 출력 오류가 발생하면 `2`입니다. 주소는 스킴, 호스트, 포트까지만 기록합니다. 로그인 자격 증명과 URL의 경로, 쿼리 및 해시는 메타데이터에서 제외합니다. 원본 PNG에는 브라우저 화면에 표시된 정보가 들어갑니다.
+
+v1.4.2의 최신 서식에서는 캡처 및 추가 증빙 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
 
 ## 현장 시험 사진 추가
 
@@ -212,7 +223,7 @@ HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스�
 
 ## 현장 UI에 맞추는 방법
 
-브라우저는 각 대상마다 새 세션을 열고 일반 아이디·비밀번호 폼에 한 번 로그인합니다. Windows EXE는 Playwright로 브라우저를 제어합니다. Linux CLI는 curl로 관리 PC 내부의 ChromeDriver에 명령을 보내고, WebDriver의 PNG 응답을 원본 파일로 저장합니다. WebDriver는 관리 PC의 임시 포트에서 실행 후 종료합니다.
+브라우저는 호스트나 서비스별로 새 세션을 열고 일반 아이디·비밀번호 폼에 로그인합니다. 상세 캡처에서는 로그인한 세션에서 해당 호스트나 서비스의 여러 화면을 캡처합니다. Windows EXE는 Playwright로 브라우저를 제어하고, 조건에 따라 Edge 대체 모드를 사용합니다. Linux CLI는 curl로 관리 PC 내부의 ChromeDriver에 명령을 보내고, WebDriver의 PNG 응답을 원본 파일로 저장합니다. WebDriver는 관리 PC의 임시 포트에서 실행 후 종료합니다.
 
 | 증상 | 확인할 항목 |
 |---|---|
@@ -245,7 +256,7 @@ HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스�
 python3 selftest.py
 ```
 
-로컬 시험용 로그인 페이지에 실제 브라우저로 접속합니다. HCI 3호스트 전체 성공 및 두 번째 호스트 인증 실패, VM·Standalone 2호스트, HCI 공통 대시보드 전용, 접속 오류와 로딩 시간 초과를 시험합니다. iframe의 상태값과 Wall 그래프가 표시된 시점의 PNG를 검사합니다. 대상별 실패 사유, 인증 정보 제외, PPTX 장수와 이미지 비율, 현장 제출 증빙 첨부도 검증합니다. 결과는 `selftest-output/`에 저장합니다.
+로컬 시험용 로그인 페이지에 실제 브라우저로 접속합니다. HCI 3호스트 전체 성공 및 두 번째 호스트 인증 실패, VM·Standalone 2호스트, HCI 공통 대시보드 전용, 접속 오류와 로딩 시간 초과를 시험합니다. iframe의 상태값과 Wall 그래프가 표시된 시점의 PNG를 검사합니다. 대상별 실패 사유, 인증 정보 제외, PPTX 장수와 이미지 비율, 현장 제출 증빙 첨부, 하단 캡션과 작업 결과 영역 제거를 검증합니다. 결과는 `selftest-output/`에 저장합니다.
 
 ## EXE에 포함된 외부 구성 요소
 

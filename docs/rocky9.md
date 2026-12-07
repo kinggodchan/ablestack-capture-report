@@ -1,6 +1,6 @@
 # Rocky Linux 9.8·9.9 폐쇄망에서 보고서 만들기
 
-[프로젝트 홈](../README.md) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.2 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.2) · [운영·개발 참고서](reference.md)
 
 Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
 
@@ -10,10 +10,10 @@ Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 *
 
 `cat /etc/rocky-release`에 나온 기반 버전을 보고 아래에서 RPM을 고르세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
 
-| 설치 환경 | RPM 파일 |
-| --- | --- |
-| **Rocky Linux 9.8 기반** | [9.8 전용 RPM (`el9_8`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm) |
-| **Rocky Linux 9.9 기반** | [9.9용 RPM (`el9_9`)](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm) |
+| 설치 환경 | v1.4.2 RPM | 파일 검증 |
+| --- | --- | --- |
+| **Rocky Linux 9.8 기반** | [`1.4.2-2.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_8.x86_64.rpm.sha256) |
+| **Rocky Linux 9.9 기반** | [`1.4.2-2.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm.sha256) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
@@ -43,7 +43,7 @@ sudo aspkg -Uvh ./ablestack-capture-report-1.4.2-2.el9_9.x86_64.rpm
 
 설치를 마치면 `/usr/share/ablestack/CaptureReport.sh`로 실행할 수 있습니다. 프로그램과 폐쇄망용 패키지 파일은 `/usr/share/ablestack/capture-report/`에 설치됩니다.
 
-네트워크를 끈 Rocky Linux 9.9와 9.8 x86_64 컨테이너에서 각 RPM의 설치와 `root`·일반 사용자의 PPTX 생성을 확인했습니다. 9.8 전용 RPM은 의존성 설치 전후의 기존 RPM 버전이 모두 일치했습니다.
+Rocky Linux 9.8·9.9 x86_64 컨테이너에서 ABLESTACK OS의 명령어 환경을 재현해 `aspkg` 업그레이드, `aspm` 폐쇄망 의존성 설치, `root`와 일반 사용자의 PPTX 생성을 확인했습니다. 9.8 전용 RPM은 의존성 설치 전후 기존 시스템 패키지의 버전이 모두 일치했습니다.
 
 ## 3. 터미널에서 설정하고 보고서 만들기
 
@@ -60,13 +60,15 @@ bash /usr/share/ablestack/CaptureReport.sh
 3. 새 설정에서는 **HCI, VM, Standalone** 중 현장 구성을 고릅니다. 작업명, 작업자, 호스트 수, Cube의 IP·포트·계정을 입력합니다. Mold와 Wall 계정도 입력하고, HCI에서는 Glue의 IP·포트·계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용합니다.
 4. 입력을 마치면 같은 폴더에 `site.json`을 저장하고 바로 캡처를 시작합니다. 콘솔 마지막에 표시된 경로 또는 `output/<실행번호>/report.pptx`에서 보고서를 엽니다.
 
-포트 질문에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 해당 번호를 입력하세요.
+포트 질문에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 해당 번호를 입력하세요. 기존 설정을 재사용할 때는 그 파일에 지정한 포트와 URL을 사용합니다.
 
 비밀번호를 입력하는 동안에는 화면에 글자가 나오지 않습니다. 다음부터는 `ablestack-capture-report` 명령으로도 같은 스크립트를 실행할 수 있습니다. 기존 설정의 캡처 목록만 확인하려면 `ablestack-capture-report site.json --check`를 실행합니다.
 
 `root`로 실행하면 새 설정과 보고서 파일의 소유자는 `root`입니다. ChromeDriver와 Chromium은 RPM이 만든 `ablestack-capture` 시스템 계정으로 실행하며, Chromium의 기본 샌드박스를 사용합니다.
 
 HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에서 직접 수행하고, 결과는 PPTX에 직접 작성하세요.
+
+v1.4.2의 최신 보고서는 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. 확인 항목과 대상 주소, 기록 시각은 오른쪽 작업 상세 정보에서 확인하세요. [보고서 예시](../README.md#보고서-예시)
 
 ## 설치 파일을 다시 만드는 방법
 
@@ -78,3 +80,5 @@ sudo bash linux/build-offline.sh 9.8
 ```
 
 첫 번째 명령은 9.9용 `el9_9` RPM을, 두 번째 명령은 9.8 전용 `el9_8` RPM을 `dist/`에 만듭니다. 빌드할 때 Rocky Linux와 EPEL 저장소에서 패키지를 받습니다. 대상 PC에는 완성된 RPM만 옮겨 설치합니다. 설치된 `/usr/share/ablestack/capture-report/rpm-manifest.tsv`에서 포함된 RPM의 버전, 아키텍처, 소스 RPM 이름과 라이선스를 확인할 수 있습니다. [Rocky Linux 저장소 안내](https://docs.rockylinux.org/uk/teams/rel_eng/repo/) · [EPEL ChromeDriver 패키지](https://packages.fedoraproject.org/pkgs/chromium/chromedriver/)
+
+같은 Rocky Linux 버전용으로 검증된 기존 설치 RPM이 있으면, 빌드할 때 `CAPTURE_RPM_BUNDLE`에 그 RPM의 절대 경로를 지정해 안에 들어 있는 의존성 패키지를 재사용할 수 있습니다. 이 경우에도 빌드 도구 준비에는 인터넷 연결이 필요합니다.

@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [EXE 다운로드](https://github.com/mincheol-jeong/ablestack-capture-report/releases/latest) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.2 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.2) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **`report.pptx`** 파일이 만들어집니다. PPTX는 PowerPoint로 열 수 있는 보고서입니다.
 
@@ -10,7 +10,7 @@
 - **장비 주소와 로그인 정보**를 준비하세요. 아래 표에서 현장에 있는 서비스의 IP, 아이디, 비밀번호를 담당자에게 확인합니다.
 - **현장 구성 종류와 호스트 수**를 알아 둡니다. 호스트는 Cube 관리 화면이 있는 서버 한 대를 뜻합니다. HCI, VM, Standalone 중 현장 구성을 모르겠으면 담당자에게 확인하세요.
 
-Windows 10, Windows 11, Windows Server 2022에서 실행 테스트를 완료했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 사용하기 전에 실행 테스트가 필요합니다.
+Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. v1.4.2의 최신 EXE는 Windows Server 2022에서 폐쇄망 모드로 PPTX를 생성해 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 해당 환경에서 실행 테스트가 필요합니다.
 
 | 이름 | 쉽게 말하면 | 기본 포트 |
 | --- | --- | --- |
@@ -23,10 +23,9 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [최신 릴리스 페이지](https://github.com/mincheol-jeong/ablestack-capture-report/releases/latest)를 엽니다.
-2. **Assets** 목록에서 **`CaptureReport.exe`**를 클릭합니다. 파일이 크므로 다운로드가 끝날 때까지 기다립니다.
-3. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 프로그램이 그 폴더에 설정과 결과도 저장합니다.
-4. **폐쇄망**에서 쓴다면 인터넷이 되는 PC에서 먼저 다운로드하고, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. 폐쇄망은 외부 인터넷에 연결할 수 없는 환경입니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
+1. [v1.4.2 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/CaptureReport.exe)를 받습니다.
+2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
+3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
 Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 릴리스에 적힌 **SHA-256**과 아래 명령이 보여 주는 값을 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
 
@@ -77,9 +76,11 @@ ABLESTACK-Report/
 
 | 파일이나 폴더 | 열어 보면 |
 | --- | --- |
-| `report.pptx` | 표지와 화면별 슬라이드가 있습니다. 실패한 화면에도 이유가 표시됩니다. |
+| `report.pptx` | 표지와 화면별 슬라이드가 있습니다. 확인 항목, 대상 주소, 기록 시각은 오른쪽 작업 상세 정보에 표시되며, 실패한 화면에는 이유가 표시됩니다. |
 | `screenshots` | 성공한 캡처의 원본 PNG가 있습니다. `Cube#1-개요.png`처럼 이름으로 화면을 찾습니다. |
 | `results.json` | 각 화면의 캡처 결과와 기록 시간이 들어 있습니다. 메모장으로 열 수 있습니다. |
+
+v1.4.2의 최신 서식은 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. 새 EXE에서 보고서를 생성하면 이 서식을 사용합니다. [보고서 예시](../README.md#보고서-예시)
 
 ### 기능 테스트 결과 직접 작성하기
 
@@ -88,6 +89,8 @@ HA(고가용성) 테스트나 네트워크 이중화 테스트 같은 기능 테
 ## 5. 다음에도 같은 설정 쓰기
 
 다시 EXE를 열고 **기존 site.json 파일을 사용하시겠습니까?**에 `y`를 입력하면 주소와 계정을 다시 쓸 수 있습니다. 새 현장 정보를 처음부터 입력하려면 `n`을 선택합니다. 새 설정이 저장되면 이전 설정을 `site.backup-*.json`으로 보관합니다.
+
+기존 설정에 포트 번호나 전체 URL이 있으면 그 값을 사용합니다. IP만 적어 둔 항목에는 위 표의 기본 포트를 사용합니다.
 
 IP 한두 개만 바꿀 때는 `site.json`을 우클릭하고 **연결 프로그램 → 메모장**으로 엽니다. 바꿀 값만 수정하고 UTF-8로 저장합니다. 따옴표, 쉼표, 중괄호는 파일 형식을 이루는 문자입니다. 편집이 어렵다면 `n`을 선택해 프로그램의 질문으로 다시 입력하세요. `site.json`과 백업에는 로그인 정보가 들어 있으므로 현장 담당자가 접근하는 폴더에 보관합니다.
 
