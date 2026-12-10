@@ -1,10 +1,10 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.2 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.2)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.3 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.3)
 
 ## Windows EXE 설정과 명령줄
 
-지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. v1.4.2의 최신 EXE는 Windows Server 2022에서 폐쇄망 모드로 PPTX를 생성해 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
+지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2022에서는 v1.4.2 EXE로 폐쇄망 모드의 PPTX 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
 관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
@@ -53,7 +53,7 @@ Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](roc
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.2-2.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.2-2.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.3-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.3-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -108,6 +108,7 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 - `capture_details`가 `true`이면 각 호스트와 서비스에 한 번씩 로그인하고 같은 세션에서 여러 화면을 캡처합니다. Cube와 Mold, Glue의 화면 주소는 각 대상의 IP 또는 URL을 기준으로 생성합니다.
 - Mold·Glue 목록은 화면의 페이지당 표시 개수를 사용합니다. 한 페이지가 화면 높이를 넘으면 상단과 하단을 각각 브라우저 화면 전체로 캡처합니다. 하단에는 표의 원래 열 제목과 마지막 행, 합계, 페이지 번호가 들어가며 실제 페이지 컨트롤은 표 아래에 표시합니다. 목록이 두 화면을 넘으면 처음과 끝에 해당하는 화면을 저장합니다. 분할 PNG는 `Mold-가상머신-01-상단.png`, `Mold-가상머신-01-하단.png`처럼 저장하며 PPTX에도 같은 페이지 번호와 위치를 표시합니다. 다음 페이지는 현재 페이지의 캡처가 끝난 뒤 엽니다.
 - Mold의 물리 네트워크 목록은 Zone 다음에 캡처합니다. 목록에서 확인한 각 물리 네트워크의 트래픽 유형(Guest, Management, Public, Storage) 중 화면에 있는 유형만 엽니다. 상세 제목과 PNG 파일명에는 물리 네트워크 이름과 트래픽 유형이 들어갑니다. 페이지가 나뉘면 페이지 번호와 상단·하단도 기록합니다.
+- Mold의 이미지 메뉴는 템플릿 다음에 ISO 목록을 캡처합니다. ISO 목록도 다른 Mold 목록과 같이 페이지별로 저장하며, PNG 파일명은 `Mold-ISO.png`처럼 저장합니다.
 - `master_host`에 `hosts`에 입력한 마스터 호스트의 `name`을 지정합니다. CCVM은 이 호스트에서 `ssh ccvm`으로 접속해 수집합니다. HCI의 SCVM은 `hosts` 순서대로 첫 번째 호스트에서 `ssh scvm1`, 두 번째에서 `ssh scvm2`, 세 번째에서 `ssh scvm3`처럼 접속합니다. 이전 설정의 `hosts[].scvm_ssh` 값은 무시합니다. `services.glue`에는 활성 Glue 대시보드의 IP나 VIP와 웹 계정 참조를 넣습니다.
 - 터미널 캡처는 Cube Cockpit에서 `uname -r`, `aspkg -qa | grep cloudstack`, `aspkg -qa | grep ca-certificate`를 실행하고 세 결과를 한 화면에 담습니다. SCVM·CCVM은 해당 Cube 계정의 SSH 설정을 사용하며, 비밀번호나 호스트 키 확인 입력 없이 접속할 수 있어야 합니다. 패키지 조회에 일치하는 결과가 없으면 터미널에 표시합니다.
 - Wall의 상세 캡처는 `services.wall`의 주소와 포트에서 종합 대시보드, 호스트 종합현황, 가상머신 종합현황을 엽니다. 호스트 IP와 Cube 포트는 `hosts`에서 가져옵니다. CCVM 지표 주소는 Mold의 호스트 주소를 기본으로 사용하며, 별도 IP가 필요하면 최상위 `ccvm_ip`를 입력합니다. 가상머신 종합현황의 기본 경로는 `/d/fec03xz3etj40e/6aa8fea`이며 그룹과 가상머신 모두 `$__all`로 조회합니다. 현장별 대시보드는 `services.wall.dashboards`의 `overview`, `hosts`, `vms`에 `/d/UID/이름`으로 지정할 수 있습니다.
@@ -195,7 +196,7 @@ python3 capture_report.py site.json --out ./output
 
 종료 코드는 모두 성공하면 `0`, 실패한 대상이 있는 보고서를 생성하면 `1`, 설정 또는 출력 오류가 발생하면 `2`입니다. 주소는 스킴, 호스트, 포트까지만 기록합니다. 로그인 자격 증명과 URL의 경로, 쿼리 및 해시는 메타데이터에서 제외합니다. 원본 PNG에는 브라우저 화면에 표시된 정보가 들어갑니다.
 
-v1.4.2의 최신 서식에서는 캡처 및 추가 증빙 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
+v1.4.2부터 캡처 및 추가 증빙 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
 
 ## 현장 시험 사진 추가
 

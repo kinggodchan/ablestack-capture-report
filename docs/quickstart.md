@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.2 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.2) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.3 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.3) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **`report.pptx`** 파일이 만들어집니다. PPTX는 PowerPoint로 열 수 있는 보고서입니다.
 
@@ -10,7 +10,7 @@
 - **장비 주소와 로그인 정보**를 준비하세요. 아래 표에서 현장에 있는 서비스의 IP, 아이디, 비밀번호를 담당자에게 확인합니다.
 - **현장 구성 종류와 호스트 수**를 알아 둡니다. 호스트는 Cube 관리 화면이 있는 서버 한 대를 뜻합니다. HCI, VM, Standalone 중 현장 구성을 모르겠으면 담당자에게 확인하세요.
 
-Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. v1.4.2의 최신 EXE는 Windows Server 2022에서 폐쇄망 모드로 PPTX를 생성해 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 해당 환경에서 실행 테스트가 필요합니다.
+Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2022에서는 v1.4.2 EXE로 폐쇄망 모드의 PPTX 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 해당 환경에서 실행 테스트가 필요합니다.
 
 | 이름 | 쉽게 말하면 | 기본 포트 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.2 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.2/CaptureReport.exe)를 받습니다.
+1. [v1.4.3 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.3/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
@@ -80,7 +80,7 @@ ABLESTACK-Report/
 | `screenshots` | 성공한 캡처의 원본 PNG가 있습니다. `Cube#1-개요.png`처럼 이름으로 화면을 찾습니다. |
 | `results.json` | 각 화면의 캡처 결과와 기록 시간이 들어 있습니다. 메모장으로 열 수 있습니다. |
 
-v1.4.2의 최신 서식은 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. 새 EXE에서 보고서를 생성하면 이 서식을 사용합니다. [보고서 예시](../README.md#보고서-예시)
+v1.4.2부터 보고서 서식은 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
 
 ### 기능 테스트 결과 직접 작성하기
 
