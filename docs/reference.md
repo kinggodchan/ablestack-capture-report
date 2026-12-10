@@ -1,6 +1,6 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.3 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.3)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.3 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.3)
 
 ## Windows EXE 설정과 명령줄
 
@@ -263,7 +263,7 @@ python3 selftest.py
 
 폐쇄망용 EXE는 Python, Playwright, greenlet, Chromium Headless Shell, Playwright의 FFmpeg 및 Windows 도구를 포함합니다. 각 파일의 버전과 원본 다운로드 주소는 [패키지 목록](../windows-packages.json)에서 확인할 수 있습니다.
 
-[릴리스의 third-party-notices.zip](https://github.com/mincheol-jeong/ablestack-capture-report/releases/latest/download/third-party-notices.zip)에는 구성 요소의 라이선스 고지와 FFmpeg 관련 소스 자료가 들어 있습니다. 함께 배포하는 Playwright FFmpeg는 GNU LGPL 2.1 적용 빌드입니다. [FFmpeg 라이선스](https://ffmpeg.org/legal.html)
+[릴리스의 third-party-notices.zip](https://github.com/kinggodchan/ablestack-capture-report/releases/latest/download/third-party-notices.zip)에는 구성 요소의 라이선스 고지와 FFmpeg 관련 소스 자료가 들어 있습니다. 함께 배포하는 Playwright FFmpeg는 GNU LGPL 2.1 적용 빌드입니다. [FFmpeg 라이선스](https://ffmpeg.org/legal.html)
 
 ## 참고
 

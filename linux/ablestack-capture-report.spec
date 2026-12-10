@@ -9,7 +9,7 @@ Version:        1.4.3
 Release:        1%{?dist}
 Summary:        ABLESTACK capture reports for offline Rocky Linux 9 systems
 License:        LicenseRef-CaptureReport AND LicenseRef-Bundled-RPMs
-URL:            https://github.com/mincheol-jeong/ablestack-capture-report
+URL:            https://github.com/kinggodchan/ablestack-capture-report
 Source0:        capture-report-payload.tar
 ExclusiveArch:  x86_64
 %if 0%{?capture_rocky98}

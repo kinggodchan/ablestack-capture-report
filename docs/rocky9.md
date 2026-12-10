@@ -1,6 +1,6 @@
 # Rocky Linux 9.8·9.9 폐쇄망에서 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.3 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.3) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.3 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.3) · [운영·개발 참고서](reference.md)
 
 Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 **x86_64**용 RPM입니다. 보고서 프로그램과 실행용 셸 파일, Python·curl·Chromium·ChromeDriver·한글 글꼴을 준비하는 데 필요한 패키지가 들어 있습니다.
 
@@ -12,8 +12,8 @@ Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 *
 
 | 설치 환경 | v1.4.3 RPM | 파일 검증 |
 | --- | --- | --- |
-| **Rocky Linux 9.8 기반** | [`1.4.3-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_8.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_8.x86_64.rpm.sha256) |
-| **Rocky Linux 9.9 기반** | [`1.4.3-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_9.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_9.x86_64.rpm.sha256) |
+| **Rocky Linux 9.8 기반** | [`1.4.3-1.el9_8` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_8.x86_64.rpm) | [SHA-256](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_8.x86_64.rpm.sha256) |
+| **Rocky Linux 9.9 기반** | [`1.4.3-1.el9_9` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_9.x86_64.rpm) | [SHA-256](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.3/ablestack-capture-report-1.4.3-1.el9_9.x86_64.rpm.sha256) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
