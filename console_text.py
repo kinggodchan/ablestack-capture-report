@@ -19,6 +19,7 @@ SCREEN_NAMES = {
     "가상머신": "Virtual Machines",
     "가상머신용 네트워크": "Guest Networks",
     "템플릿": "Templates",
+    "ISO": "ISOs",
     "요약": "Infrastructure Summary",
     "물리 네트워크 목록": "Physical Networks",
     "클러스터": "Clusters",

@@ -17,6 +17,7 @@ MOLD_PAGES = (
     ("가상머신", "/vm", MOLD_LIST, True),
     ("가상머신용 네트워크", "/guestnetwork", MOLD_LIST, True),
     ("템플릿", "/template?page=1&pagesize=20", MOLD_LIST, True),
+    ("ISO", "/iso?page=1&pagesize=20", MOLD_LIST, True),
     ("요약", "/infrasummary", ".ant-card, .ant-statistic, " + MOLD_LIST, False),
     ("Zone", "/zone", MOLD_LIST, True),
     ("물리 네트워크 목록", PHYSICAL_NETWORK, MOLD_LIST, True),
