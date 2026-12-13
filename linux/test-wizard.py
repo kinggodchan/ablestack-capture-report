@@ -106,7 +106,7 @@ def run_test():
             ("Master host number [1]", "2"),
             ("Glue IP", "127.0.0.1"), ("Glue port [18443]", ""),
             ("Glue username", "glue"), ("Glue password (hidden)", password),
-            ("Mold IP", "127.0.0.1"), ("Mold port [18080]", ""),
+            ("Mold IP", "127.0.0.1"), ("Does Mold use HTTPS? (y/n) [n]", ""), ("Mold port [18080]", ""),
             ("Mold username", "mold"), ("Mold password (hidden)", password),
             ("Wall port [18081]", ""), ("Wall username", "wall"), ("Wall password (hidden)", password),
         ])
@@ -119,7 +119,7 @@ def run_test():
         assert [host["port"] for host in saved["hosts"]] == [19090, port]
         assert [host["account"] for host in saved["hosts"]] == ["cockpit_1", "cockpit_2"]
         assert saved["services"]["glue"]["port"] == 18443
-        assert saved["services"]["mold"]["port"] == 18080
+        assert saved["services"]["mold"]["port"] == 18080 and "scheme" not in saved["services"]["mold"]
         assert saved["services"]["wall"]["port"] == 18081 and "ip" not in saved["services"]["wall"]
         assert saved["services"]["glue"]["ip"] == "127.0.0.1"
         assert len(list((folder / "output").glob("*/report.pptx"))) == 2

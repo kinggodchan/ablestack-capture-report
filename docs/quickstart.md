@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.3 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.3) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.4 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.4) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **`report.pptx`** 파일이 만들어집니다. PPTX는 PowerPoint로 열 수 있는 보고서입니다.
 
@@ -23,7 +23,7 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.3 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.3/CaptureReport.exe)를 받습니다.
+1. [v1.4.4 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.4/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
@@ -48,7 +48,7 @@ Get-FileHash .\CaptureReport.exe -Algorithm SHA256
 | 신뢰되지 않는 HTTPS 인증서 | 기본값은 `y`입니다. 설치 현장에서 승인한 장비의 인증서를 허용해야 할 때 사용합니다. 인증서를 검사하려면 `n`을 선택하세요. |
 | Cube 공통 계정 | 모든 Cube가 같은 아이디와 비밀번호를 쓰면 `y`, 서버마다 다르면 `n`입니다. `n`을 선택하면 서버별 계정을 입력합니다. |
 | 마스터 호스트 | 서버가 여러 대면 그중 어떤 서버에서 CCVM에 접속하는지 번호로 선택합니다. 모르면 현장 담당자에게 물어보세요. |
-| Mold IP와 Wall 포트 | Mold IP에 CCVM 주소를 입력합니다. Wall은 이 IP를 같이 쓰므로 Wall 포트와 로그인 정보만 입력합니다. |
+| Mold IP와 Wall 포트 | Mold IP에 CCVM 주소를 입력합니다. 현장에서 보안 설정으로 Mold를 `https://`로 접속하면 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하고, 그 현장의 Mold 포트를 입력합니다. 평소처럼 `http://`로 접속하면 Enter를 누릅니다. Wall은 Mold IP를 같이 쓰므로 Wall 포트와 로그인 정보만 입력합니다. |
 | Glue IP와 계정 | HCI에서만 나옵니다. 브라우저에서 평소 접속하는 Glue 대시보드 주소의 IP와 로그인 정보를 입력합니다. |
 
 IP 질문에는 `192.0.2.11`처럼 IP만 넣고, 포트 질문에 포트 번호를 넣습니다. 기본 포트를 쓰는 곳이면 Enter만 누릅니다. 비밀번호 입력 중에는 글자가 화면에 표시되지 않습니다. 입력을 마치고 Enter를 누르면 됩니다.
@@ -98,7 +98,7 @@ IP 한두 개만 바꿀 때는 `site.json`을 우클릭하고 **연결 프로그
 
 | 보이는 문제 | 먼저 확인할 것 |
 | --- | --- |
-| **주소에 연결할 수 없음** | 같은 PC의 브라우저에서 해당 서비스 주소를 열어 봅니다. IP와 포트를 각각 확인합니다. Mold의 기본 주소는 `http://IP:18080/client/`, Wall의 기본 주소는 `https://IP:18081/login`입니다. |
+| **주소에 연결할 수 없음** | 같은 PC의 브라우저에서 해당 서비스 주소를 열어 봅니다. IP와 포트를 각각 확인합니다. Mold의 기본 주소는 `http://IP:18080/client/`이며 HTTPS로 바꾼 현장은 `https://IP:포트/client/`입니다. Wall의 기본 주소는 `https://IP:18081/login`입니다. |
 | **인증서 오류** | 접속하려던 현장 장비와 주소가 맞는지 확인합니다. 승인된 인증서를 쓰는지 담당자에게 문의하세요. |
 | **로그인 실패** | 브라우저에서 같은 아이디와 비밀번호로 로그인해 봅니다. 서비스별 계정이 맞는지 확인합니다. |
 | **Wall이나 목록 화면 로딩 시간 초과** | 브라우저에서 해당 메뉴가 열리고 데이터가 표시되는지 확인합니다. 계속 실패하면 `results.json`의 화면 이름과 오류 문구를 확인합니다. |

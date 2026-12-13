@@ -38,6 +38,7 @@ type siteTarget struct {
 	Name              string `json:"name"`
 	IP                string `json:"ip,omitempty"`
 	Port              int    `json:"port,omitempty"`
+	Scheme            string `json:"scheme,omitempty"`
 	Account           string `json:"account"`
 	AllowUntrustedTLS bool   `json:"allow_untrusted_tls"`
 	SettleSeconds     int    `json:"settle_seconds,omitempty"`
@@ -200,7 +201,7 @@ func (w *siteSetup) collect(options executionOptions) siteConfig {
 	if mode == "hci" {
 		config.Services["glue"], config.Accounts["glue"] = w.service("glue", "Glue", 18443, allowUntrusted)
 	}
-	config.Services["mold"], config.Accounts["mold"] = w.service("mold", "Mold", 18080, allowUntrusted)
+	config.Services["mold"], config.Accounts["mold"] = w.mold(allowUntrusted)
 	config.Services["wall"] = siteTarget{
 		Name: "Wall", Port: w.port("Wall", 18081), Account: "wall",
 		AllowUntrustedTLS: allowUntrusted, SettleSeconds: 4,
@@ -289,18 +290,38 @@ func (w *siteSetup) port(name string, defaultPort int) int {
 	return w.number(name+consoleText(" 포트", " port"), strconv.Itoa(defaultPort), 1, 65535)
 }
 
-func (w *siteSetup) target(name string, defaultPort int, allowUntrusted bool) siteTarget {
+func (w *siteSetup) address(name string) string {
 	address := w.ask(name+" IP", "", consoleText("IPv4 또는 IPv6 주소를 입력하세요.", "Enter an IPv4 or IPv6 address."), func(value string) bool {
 		ip, err := netip.ParseAddr(value)
 		return err == nil && ip.Zone() == ""
 	})
+	if w.err != nil {
+		return ""
+	}
+	ip, _ := netip.ParseAddr(address)
+	return ip.String()
+}
+
+func (w *siteSetup) target(name string, defaultPort int, allowUntrusted bool) siteTarget {
 	target := siteTarget{Name: name, AllowUntrustedTLS: allowUntrusted}
+	target.IP = w.address(name)
 	if w.err == nil {
-		ip, _ := netip.ParseAddr(address)
-		target.IP = ip.String()
 		target.Port = w.port(name, defaultPort)
 	}
 	return target
+}
+
+// Mold serves HTTP by default, but some sites switch it to HTTPS on a site-specific port.
+func (w *siteSetup) mold(allowUntrusted bool) (siteTarget, siteAccount) {
+	target := siteTarget{Name: "Mold", Account: "mold", AllowUntrustedTLS: allowUntrusted}
+	target.IP = w.address("Mold")
+	if w.err == nil {
+		if w.yes(consoleText("Mold에 HTTPS로 접속할까요?", "Does Mold use HTTPS?"), false) {
+			target.Scheme = "https"
+		}
+		target.Port = w.port("Mold", 18080)
+	}
+	return target, w.account("Mold")
 }
 
 func (w *siteSetup) service(key, name string, defaultPort int, allowUntrusted bool) (siteTarget, siteAccount) {

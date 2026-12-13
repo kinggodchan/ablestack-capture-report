@@ -1,12 +1,12 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.3 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.3)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.4 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.4)
 
 ## Windows EXE 설정과 명령줄
 
 지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2022에서는 v1.4.2 EXE로 폐쇄망 모드의 PPTX 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
-관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
+관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 HTTPS 사용 여부, 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
 포트에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 직접 입력합니다. 기존 `site.json`에 포트 번호나 전체 URL을 적어 둔 경우 그 값을 사용하고, 포트를 생략한 IP 설정에는 새 기본값을 적용합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
 
@@ -53,7 +53,7 @@ Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](roc
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.3-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.3-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.4-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.4-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -97,6 +97,7 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 | `hosts` | 호스트마다 항목을 하나씩 추가합니다. 각 항목의 `name`은 보고서에 표시합니다. |
 | `ip` 또는 `url` | IP만 입력하면 표 아래 기본 주소를 사용합니다. `url`을 입력하면 해당 주소를 우선 사용합니다. |
 | `port` | 1~65535 사이의 정수입니다. 생략하면 서비스 기본 포트를 사용합니다. 전체 `url`을 쓰는 경우에는 URL 안에서 포트를 지정합니다. |
+| `scheme` | `http` 또는 `https`입니다. 생략하면 서비스 기본값을 사용합니다. 보안 설정으로 Mold를 HTTPS로 바꾼 현장은 `services.mold`에 `"scheme": "https"`와 현장의 `port`를 지정합니다. 전체 `url`을 쓰는 경우에는 URL 안에서 지정합니다. |
 | `ccvm_ip` | 생략하면 Mold의 주소를 CCVM 주소로 사용합니다. `services.wall`에 주소를 생략하면 이 CCVM 주소와 Wall 포트로 접속합니다. |
 | `account` | 사용할 `accounts` 키입니다. 생략하면 종류별로 `cockpit`, `glue`, `mold`, `wall`을 사용합니다. |
 | `services` | 구성별 공통 대시보드를 입력합니다. Glue는 활성 대시보드 주소나 VIP, Mold와 Wall은 CCVM의 각 서비스 주소를 사용합니다. |
@@ -122,7 +123,7 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 | Mold | `http://CCVM-IP:18080/client/` |
 | Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
-Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. 현장 포트가 다르면 `port`를 지정합니다. 스킴이나 경로까지 바꾸려면 전체 `url`을 입력합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
+Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. Mold를 HTTPS로 바꾼 현장은 설정 화면의 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하거나 `"scheme": "https"`를 지정합니다. 이때 주소는 `https://CCVM-IP:포트/client/`가 됩니다. 현장 포트가 다르면 `port`를 지정합니다. 스킴이나 경로까지 바꾸려면 전체 `url`을 입력합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 
 **호스트별 포트, 화면, 계정이 다른 경우**
 

@@ -128,6 +128,10 @@ def console_reason(reason, fallback):
     for prefix, message in ERRORS.items():
         if reason.startswith(prefix):
             return message
+    if "의 scheme은 url 안에" in reason:
+        return "Put the scheme inside url when url is set."
+    if "의 scheme에 http 또는 https" in reason:
+        return "Set scheme to http or https."
     if "목록에서 다음 페이지를" in reason:
         return "Could not open the next page of the list."
     if "다음 페이지의 번호와 목록이" in reason:
