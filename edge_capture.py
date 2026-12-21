@@ -104,9 +104,7 @@ class EdgeDriver:
             self.command("Network.enable")
             self.command("Network.setExtraHTTPHeaders", {"headers": {"Accept-Language": ACCEPT_LANGUAGE}})
             self.command("Page.setLifecycleEventsEnabled", {"enabled": True})
-            self.command("Emulation.setDeviceMetricsOverride", {
-                "width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": False,
-            })
+            self.set_viewport(1920, 1080)
             self.command("Security.setIgnoreCertificateErrors", {"ignore": target.get("allow_untrusted_tls", False)})
             self.connection.request("Browser.setDownloadBehavior", {"behavior": "deny", "browserContextId": context},
                                     timeout=self.timeout)
@@ -192,10 +190,15 @@ class EdgeDriver:
                     return result
         return None
 
+    def set_viewport(self, width, height):
+        self.command("Emulation.setDeviceMetricsOverride", {
+            "width": width, "height": height, "deviceScaleFactor": 1, "mobile": False,
+        })
+
     def screenshot(self, clip=None):
         params = {"format": "png"}
         if clip is not None:
-            params.update(captureBeyondViewport=True, clip={**clip, "scale": 1})
+            params.update(captureBeyondViewport=False, clip={**clip, "scale": 1})
         try:
             return base64.b64decode(self.command("Page.captureScreenshot", params)["data"], validate=True)
         except (KeyError, ValueError, TypeError):

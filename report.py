@@ -32,6 +32,10 @@ SCREEN_NOTES = {
         "저장소": ("호스트에서 인식한 저장 장치와 파일시스템을 확인합니다.", "디스크, 마운트 지점, 사용량"),
         "네트워킹": ("호스트의 네트워크 구성과 연결을 확인합니다.", "인터페이스, IP 주소, 연결 상태"),
         "ABLESTACK": ("가상 어플라이언스와 클러스터 구성을 확인합니다.", "가상 어플라이언스, 클러스터 상태"),
+        "ABLESTACK 클러스터 요약": ("제품 구성과 클러스터의 전반적인 상태를 확인합니다.",
+                                "제품 유형, Cube와 Mold 버전, 라이선스 및 클러스터 상태"),
+        "ABLESTACK 상태 카드": ("클러스터와 관리 가상머신의 동작 상태를 확인합니다.",
+                             "스토리지 사용량, 호스트 노드 구성, 관리 가상머신의 실행 상태"),
     },
     "glue": {
         "대시보드": ("스토리지 클러스터의 전반적인 상태를 확인합니다.", "클러스터 상태, 용량 및 사용량"),
@@ -186,6 +190,11 @@ def fill_inventory(slide, page):
     frame = slide.find(f".//{{{P}}}graphicFrame")
     table = frame.find(f".//{{{A}}}tbl")
     header, prototype = table.findall(f"{{{A}}}tr")
+    # Keep the component heading and five-digit ports on one line.
+    for row in (header, prototype):
+        cells = row.findall(f"{{{A}}}tc")
+        for cell in (cells[0], cells[3]):
+            cell.find(f"{{{A}}}tcPr").attrib.update(marL="47625", marR="47625")
     table.remove(prototype)
     height = int(header.get("h"))
     for label, group in groupby(page, lambda item: item[0][0]):

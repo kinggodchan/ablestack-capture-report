@@ -1,6 +1,6 @@
 # Rocky Linux 9.8·9.9 폐쇄망에서 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.15 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.16 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.16) · [운영·개발 참고서](reference.md)
 
 Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 **x86_64**용 RPM입니다. 보고서 프로그램, Chrome for Testing의 Chromium Headless Shell과 ChromeDriver `159.0.8154.59`, Python·curl·한글 글꼴 등 실행 의존성이 들어 있습니다.
 
@@ -10,17 +10,17 @@ Rocky Linux 9.8·9.9 기반의 **ABLESTACK OS**와 일반 Rocky Linux 9.8·9.9 *
 
 `cat /etc/rocky-release`에 나온 기반 버전을 보고 아래에서 RPM을 고르세요. 폐쇄망이라면 인터넷이 되는 컴퓨터에서 받아 현장이 허용한 방법으로 옮깁니다.
 
-| 설치 환경 | v1.4.15 RPM | 파일 검증 |
+| 설치 환경 | v1.4.16 RPM | 파일 검증 |
 | --- | --- | --- |
-| **Rocky Linux 9.8 기반** | [`1.4.15-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_8.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_8.x86_64.rpm.sha256) |
-| **Rocky Linux 9.9 기반** | [`1.4.15-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_9.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_9.x86_64.rpm.sha256) |
+| **Rocky Linux 9.8 기반** | [`1.4.16-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_8.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_8.x86_64.rpm.sha256) |
+| **Rocky Linux 9.9 기반** | [`1.4.16-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_9.x86_64.rpm) | [SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_9.x86_64.rpm.sha256) |
 
 9.8 전용 RPM은 Rocky Linux 9.8 저장소의 의존성을 담고, 이미 설치된 `glibc`, Python 등의 RPM 버전을 그대로 사용합니다. 누락된 의존성을 채우기 위해 기존 패키지를 교체해야 할 경우 설치를 중단합니다.
 
 RPM과 같은 이름의 `.sha256` 파일도 받았다면 설치 파일을 확인할 수 있습니다. 아래는 9.8 전용 RPM의 예입니다.
 
 ```bash
-sha256sum -c ablestack-capture-report-1.4.15-1.el9_8.x86_64.rpm.sha256
+sha256sum -c ablestack-capture-report-1.4.16-1.el9_8.x86_64.rpm.sha256
 ```
 
 ## 2. RPM 설치하기
@@ -30,18 +30,25 @@ ABLESTACK OS에서는 RPM 파일을 `aspkg`로 설치합니다. 설치 파일이
 ### Rocky Linux 9.8 전용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.15-1.el9_8.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.16-1.el9_8.x86_64.rpm
 ```
 
 ### Rocky Linux 9.9용 RPM
 
 ```bash
-sudo aspkg -Uvh ./ablestack-capture-report-1.4.15-1.el9_9.x86_64.rpm
+sudo aspkg -Uvh ./ablestack-capture-report-1.4.16-1.el9_9.x86_64.rpm
 ```
 
 일반 Rocky Linux에서는 설치 명령에 `rpm -Uvh`를 사용합니다. 같은 명령으로 기존 버전도 업그레이드할 수 있습니다.
 
 설치를 마치면 `/usr/share/ablestack/CaptureReport.sh`로 실행할 수 있습니다. 프로그램과 폐쇄망용 패키지 파일은 `/usr/share/ablestack/capture-report/`에 설치됩니다.
+
+업그레이드한 장비에서 다음 두 명령으로 실제 설치 버전을 확인하세요. 첫 줄에는 `1.4.16-1.el9_8` 또는 `1.4.16-1.el9_9`가 포함되고, 둘째 줄에는 `1.4.16`이 표시됩니다. 일반 Rocky Linux에서는 첫 명령의 `aspkg`를 `rpm`으로 바꿉니다.
+
+```bash
+aspkg -q ablestack-capture-report
+cat /usr/share/ablestack/capture-report/VERSION
+```
 
 Rocky Linux 9.8·9.9 x86_64 컨테이너에서 ABLESTACK OS의 명령어 환경을 재현해 `aspkg` 업그레이드, `aspm` 폐쇄망 의존성 설치, `root`와 일반 사용자의 DOCX·PPTX 생성을 확인했습니다. 9.8 전용 RPM은 의존성 설치 전후 기존 시스템 패키지의 버전이 모두 일치했습니다.
 
@@ -72,7 +79,7 @@ bash /usr/share/ablestack/CaptureReport.sh
 
 ```text
 Chromium 159.0.8154.59
-ablestack-capture-report v1.4.15
+ablestack-capture-report v1.4.16
 ```
 
 `root`로 실행하면 보고서 파일의 소유자는 `root`입니다. ChromeDriver와 Chromium은 RPM이 만든 `ablestack-capture` 시스템 계정으로 실행하며, Chromium의 기본 샌드박스를 사용합니다. 이전 버전의 `site.json`과 `site.backup-*.json`에 비밀번호가 들어 있을 수 있으니 작업 폴더를 확인해 정리하세요.
@@ -81,10 +88,21 @@ HA(고가용성)와 네트워크 이중화 같은 기능 테스트는 현장에�
 
 Word와 PowerPoint 모두 표지 다음에 **구축 구성 및 캡처 항목** 표가 나옵니다. 표의 열은 구성 요소, 장비명, IP, 포트, 캡처 항목입니다. 장비명과 접속 주소는 실행 시 입력한 설정을 따릅니다. Wall은 Mold의 CCVM IP와 별도로 입력한 Wall 포트를 사용합니다. [보고서 예시](../README.md#보고서-예시)
 
+### Europa의 ABLESTACK 화면 확인하기
+
+요약과 상태 카드가 있는 Cube에서는 프로그램이 **클러스터 요약**을 자동으로 펼칩니다. 같은 진행 번호로 두 건이 저장됩니다. 호스트가 세 대라면 각각의 파일명 앞에 `Cube#1`, `Cube#2`, `Cube#3`이 붙습니다.
+
+| 첫 번째 호스트의 원본 파일 | 확인할 내용 |
+| --- | --- |
+| `screenshots/Cube#1-ABLESTACK-클러스터요약.png` | 제품 유형과 버전, 라이선스, 클러스터 요약 |
+| `screenshots/Cube#1-ABLESTACK-상태카드.png` | 클러스터와 관리 가상머신의 상태 카드 네 개 |
+
+Word에서는 그림 두 개, PowerPoint에서는 슬라이드 두 장으로 이어집니다. Diplo와 배포 단계처럼 두 영역이 없는 화면은 기존과 같이 한 장을 저장합니다.
+
 ## 캡처가 빠졌을 때
 
-1. 콘솔에 `ablestack-capture-report v1.4.15`가 표시되는지 확인하세요. 결과 폴더의 `results.json`에서 실패한 화면의 `reason`과 `failure_stage`를 확인하세요. `actual_url`이 있으면 브라우저에서 직접 연 주소와 비교하세요. [단계별 확인 방법](reference.md#설정-확인과-linux-실행)
-2. **Europa의 Cube → ABLESTACK**에서 `[route]`가 뜨면 해당 호스트의 주소와 계정의 메뉴 접근 권한을 확인하세요. `[ready]`가 뜨면 ‘ABLESTACK 클러스터 요약’ 아래에서 상태값이 보이는지 확인하세요. 요약은 접힌 채로 두면 됩니다. 화면에 보이는 카드 중 하나에 실제 상태값이 나오면 다른 카드가 새로고침 중이어도 캡처합니다.
+1. 콘솔에 `ablestack-capture-report v1.4.16`가 표시되는지 확인하세요. 결과 폴더의 `results.json`에서 실패한 화면의 `reason`과 `failure_stage`를 확인하세요. `actual_url`이 있으면 브라우저에서 직접 연 주소와 비교하세요. [단계별 확인 방법](reference.md#설정-확인과-linux-실행)
+2. **Europa의 Cube → ABLESTACK**에서 `[route]`가 뜨면 주소와 메뉴 접근 권한을, `[ready]`가 뜨면 상태 카드가 모두 ‘확인 중’에 머물러 있는지 확인하세요. 영역이 잘린다는 메시지가 나오면 같은 계정으로 요약을 펼치고 마지막 카드까지 표시되는지 확인하세요.
 3. Europa에서는 콘솔의 Mold 대상이 `https://CCVM-IP:18443`인지 확인하세요. 예전 Cockpit 양식에서 HTTP `18080`을 전달하는 경우 [버전 정보가 없는 설정의 처리 방법](reference.md#europa-mold-주소-보정)을 확인하세요.
 4. Glue 대시보드가 빠지면 같은 계정으로 로그인한 뒤 `#/dashboard` 또는 `#/overview`에서 대시보드가 열리는지 확인하세요.
 

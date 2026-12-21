@@ -105,9 +105,15 @@ class PlaywrightDriver:
             with suppress(Error):
                 element.dispose()
 
+    def set_viewport(self, width, height):
+        try:
+            self.tab.set_viewport_size({"width": width, "height": height})
+        except Error as exc:
+            raise browser_error(exc) from None
+
     def screenshot(self, clip=None):
         try:
-            return self.tab.screenshot(type="png", full_page=clip is not None, clip=clip)
+            return self.tab.screenshot(type="png", clip=clip)
         except Error as exc:
             raise browser_error(exc) from None
 

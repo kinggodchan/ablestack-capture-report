@@ -114,7 +114,8 @@ def capture_target(driver, target, folder, prefix, login_error):
 
         has_next = list_page is not None and list_page["hasNext"]
         split = len(images) > 1
-        if number is None and (has_next or split):
+        cluster = split and target["kind"] == "cockpit" and urlsplit(target["url"]).path.rstrip("/") == "/ablestack"
+        if number is None and (has_next or split) and not cluster:
             number = list_page["page"] if list_page is not None else 1
         row = dict(base_row, time=timestamp())
         suffix = ""
@@ -126,10 +127,19 @@ def capture_target(driver, target, folder, prefix, login_error):
             break
 
         sections = ("상단", "하단") if split else ("",)
+        if cluster:
+            sections = ("클러스터 요약", "상태 카드")
+            # A directly configured /ablestack URL has no label from cockpit_pages().
+            if "capture_label" not in target:
+                row["name"] += " · ABLESTACK"
+                label = "ABLESTACK"
         for section, image in zip(sections, images):
             section_row = dict(row)
             section_suffix = ""
-            if section:
+            if cluster:
+                section_row.update(name=f"{row['name']} {section}", screen=f"ABLESTACK {section}")
+                section_suffix = "-" + filename_component(section)
+            elif section:
                 section_row.update(name=f"{row['name']} {section}", section=section)
                 section_suffix = f"-{section}"
             path = folder / "screenshots" / f"{prefix}-{label}{suffix}{section_suffix}.png"

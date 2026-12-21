@@ -128,14 +128,29 @@ def handler_for(password, token):
                 return
             if parts.path == "/ablestack":
                 src = "/europa-status"
-                if parts.query in ("deployed", "waiting"):
+                offset = ""
+                if parts.query in ("deployed", "expanded", "waiting"):
                     src += "?" + parts.query
-                self.html(f'<iframe src="{src}"></iframe>')
+                    offset = "left:240px;top:69px;width:calc(100% - 240px);height:calc(100% - 69px)"
+                self.html(f'<iframe style="{offset}" src="{src}"></iframe>')
                 return
             if parts.path == "/europa-status":
-                if parts.query in ("deployed", "waiting"):
-                    # Europa closes the deployment ribbon when the cluster is built.
+                if parts.query in ("deployed", "expanded", "waiting"):
+                    # The status cards scroll inside Cockpit, independently of the outer page.
                     self.html("""
+                      <style>
+                        main {margin:0;padding:0;height:calc(100vh - 50px);overflow:auto}
+                        main > h1 {margin:20px;line-height:48px}
+                        summary {line-height:28px}
+                        .ct-deploy-ribbon__copy {height:390px}
+                        .ct-system-status {display:grid;grid-template-columns:1fr 1fr}
+                        .ct-status-card {height:580px}
+                        main.loaded details[open] {background:rgb(19,108,74)}
+                        main.loaded .ct-system-status {background:rgb(34,105,174)}
+                        .ct-deploy-details {display:flow-root}
+                        .ct-deploy-ribbon__copy h1 {margin:0}
+                      </style>
+                      <main>
                       <h1>ABLESTACK Cube</h1>
                       <details class="ct-deploy-details">
                         <summary>ABLESTACK 클러스터 요약</summary>
@@ -145,17 +160,21 @@ def handler_for(password, token):
                         <div class="ct-status-card"><h2>호스트 클러스터 상태</h2>
                           <span class="ct-card-dot-status">확인 중</span>
                         </div>
-                        <div class="ct-status-card" style="margin-top:150vh">
+                        <div class="ct-status-card"><h2>스토리지센터 클러스터 상태</h2></div>
+                        <div class="ct-status-card"><h2>스토리지센터 가상머신 상태</h2></div>
+                        <div class="ct-status-card"><h2>클라우드센터 가상머신 상태</h2>
                           <span class="ct-card-dot-status">Running</span>
                           <span class="ct-status-card__loading-message">
                             <span class="pf-v6-c-spinner ct-status-card__loading-spinner">↻</span>
                           </span>
                         </div>
                       </div>
+                      </main>
                       <script>
-                        if (location.search === '?deployed') setTimeout(() => {
+                        if (location.search === '?expanded') document.querySelector('details').open = true;
+                        if (location.search !== '?waiting') setTimeout(() => {
                           document.querySelector('.ct-card-dot-status').textContent = 'Health OK';
-                          document.body.insertAdjacentHTML('beforeend', '<i id="complete"></i>');
+                          document.querySelector('main').classList.add('loaded');
                         }, 600);
                       </script>""")
                     return
@@ -494,12 +513,41 @@ def verify_dashboard_capture(base, playwright):
             target = next(t for t in cockpit_pages(cube, "vm", None, 1) if t["capture_label"] == "ABLESTACK")
             images, _ = capture_page(driver, target)
             check(first_pixel(images[0]) == READY_RGB, "Europa 개요 표시 전에 캡처함")
-            images, _ = capture_page(driver, dict(target, url=base + "/ablestack?deployed"))
-            check(first_pixel(images[0]) == READY_RGB, "Europa 상태 조회가 끝나기 전에 캡처함")
-            check(driver.frame_script("iframe", "return !!document.querySelector('details:not([open])');"),
-                  "접힌 클러스터 요약의 표시 상태가 변경됨")
+            size = "return [innerWidth, innerHeight];"
+            original = driver.script(size)
+            for state in ("deployed", "expanded"):
+                images, _ = capture_page(driver, dict(target, url=base + "/ablestack?" + state))
+                check(len(images) == 2 and first_pixel(images[0]) == READY_RGB
+                      and first_pixel(images[1]) == (34, 105, 174), "Europa 요약 및 상태 화면 분리 오류")
+                check(390 <= struct.unpack(">II", images[0][16:24])[1] < 480, "Europa 요약 화면 잘림 또는 중복")
+                check(struct.unpack(">II", images[1][16:24])[1] == 1160, "Europa 하단 상태 카드가 잘림")
+                check(driver.script(size) == original, "ABLESTACK 캡처 후 화면 크기를 복구하지 않음")
+            # A failed capture must not change the dimensions of the following terminal screen.
+            from unittest.mock import patch
+            from browser import CaptureError
+            with patch.object(driver, "screenshot", side_effect=CaptureError("test failure")):
+                try:
+                    capture_page(driver, dict(target, url=base + "/ablestack?expanded"))
+                except CaptureError as exc:
+                    check(str(exc) == "test failure", "예상하지 못한 캡처 오류")
+                else:
+                    raise AssertionError("캡처 실패가 무시됨")
+            check(driver.script(size) == original, "ABLESTACK 캡처 오류 후 화면 크기를 복구하지 않음")
             broken = dict(target, url=base + "/system?token=private#/auth?code=private", route=("path", "/system"))
             with TemporaryDirectory() as tmp:
+                (Path(tmp) / "screenshots").mkdir()
+                pair = list(capture_target(driver, dict(target, url=base + "/ablestack?deployed"),
+                                           Path(tmp), "Cube#1", None))
+                check([r.get("png") for r in pair] == ["screenshots/Cube#1-ABLESTACK-클러스터요약.png",
+                                                      "screenshots/Cube#1-ABLESTACK-상태카드.png"]
+                      and all("page" not in r and r["name"].endswith(r["screen"]) for r in pair),
+                      "Europa 요약 및 상태 파일명이나 보고서 제목 오류")
+                direct = dict(cube, url=base + "/ablestack?deployed")
+                with patch("capture_report.capture_page", return_value=(images, None)):
+                    direct_rows = list(capture_target(driver, direct, Path(tmp), "Cube#1", None))
+                for key in ("name", "screen", "png"):
+                    check([r.get(key) for r in direct_rows] == [r[key] for r in pair],
+                          "직접 지정한 ABLESTACK 주소의 캡처 이름 불일치")
                 row, = capture_target(driver, broken, Path(tmp), "Cube", None)
                 stalled = dict(target, url=base + "/ablestack?waiting")
                 pending, = capture_target(driver, stalled, Path(tmp), "Cube", None)

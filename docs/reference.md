@@ -1,6 +1,6 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.15 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.16 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.16)
 
 ## Windows EXE 설정과 명령줄
 
@@ -56,7 +56,7 @@ Linux 대화형 설정은 구성 유형을 고른 뒤 실행 장비의 `/etc/os-
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.15-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.15-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.16-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.16-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -118,7 +118,9 @@ Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 �
 ### 설치 상세 캡처
 
 - Cube는 별도 브라우저 세션에서 한국어를 요청하고 Cockpit 언어 쿠키를 설정합니다. 콘솔 언어 설정과 별개입니다.
-- Cube의 `/ablestack`에서 Diplo는 상태 요약을, Europa는 펼쳐진 배포 단계의 개요 제목을 확인합니다. Europa에서 **ABLESTACK 클러스터 요약**이 접혀 있으면 요약 제목과 같은 화면에 실제 상태값을 표시하는 카드가 하나 이상 있어야 캡처합니다. 모든 카드가 ‘확인 중’이면 기다립니다. 다른 카드의 주기적인 새로고침은 캡처를 막지 않습니다. 화면 전체의 로딩 표시와 사용자가 지정한 `selectors.busy` 조건은 계속 확인합니다.
+- Cube의 `/ablestack`에서 클러스터 요약과 상태 카드가 함께 보이는 Europa 화면을 감지합니다. 요약이 접혀 있으면 펼치고, 이미 열려 있으면 그대로 둡니다. Diplo와 구축 중인 배포 화면처럼 두 영역이 없는 경우에는 기존대로 한 장을 저장합니다.
+- 보이는 카드 중 하나 이상에 실제 상태값이 표시될 때까지 기다립니다. 모든 카드가 ‘확인 중’이면 계속 기다립니다. 일부 카드만 새로고침 중이면 최대 2초 더 기다린 뒤 현재 상태를 담습니다. 화면 전체의 로딩 표시와 `selectors.busy` 조건도 확인합니다.
+- 요약은 제품 정보가 잘 읽히도록 폭을 줄여 찍습니다. 상태 카드는 노드 목록이 보이도록 원래 폭을 사용하고, 아래쪽 카드가 잘리지 않도록 높이를 조절합니다. 각 영역의 위치와 크기가 안정되면 해당 영역만 저장하고, 성공하거나 실패한 뒤에는 원래 화면 크기로 복구합니다.
 - Glue는 로그인 직후 `#/dashboard` 또는 `#/overview`가 열렸다면 해당 화면을 확인합니다. 경로가 맞지 않거나 화면 요소를 찾지 못하면 대기 시간 안에서 다른 경로를 한 번 더 시도합니다. 목록 화면에는 이 전환을 적용하지 않습니다.
 
 - `capture_details`가 `true`이면 각 호스트와 서비스에 한 번씩 로그인하고 같은 세션에서 여러 화면을 캡처합니다. Cube와 Mold, Glue의 화면 주소는 각 대상의 IP 또는 URL을 기준으로 생성합니다.
@@ -214,6 +216,13 @@ python3 capture_report.py capture-settings.json --out ./output
 | `output/<실행번호>/results.json` | 대상별 성공 여부, 시각, PNG 상대 경로 또는 실패 사유를 기록합니다. |
 | `output/<실행번호>/evidence/*.png` | `verification_evidence`에 등록한 현장 증빙 PNG의 사본입니다. |
 
+**Europa에서 두 장이 저장되는 경우** 콘솔에는 같은 진행 번호가 두 번 표시됩니다. `results.json`의 `targets`에는 다음 두 건을 각각 기록합니다. 목록의 페이지 번호나 상단·하단 표시는 붙지 않습니다. 대화형 실행과 기본 선택자로 `/ablestack` 주소를 직접 지정한 경우에 같은 규칙을 적용합니다.
+
+| `screen` | 첫 번째 호스트의 PNG | 보고서 제목 예시 |
+| --- | --- | --- |
+| ABLESTACK 클러스터 요약 | `Cube#1-ABLESTACK-클러스터요약.png` | ablecube1 ABLESTACK 클러스터 요약 |
+| ABLESTACK 상태 카드 | `Cube#1-ABLESTACK-상태카드.png` | ablecube1 ABLESTACK 상태 카드 |
+
 종료 코드는 모두 성공하면 `0`, 실패한 대상이 있는 보고서를 생성하면 `1`, 설정 또는 출력 오류가 발생하면 `2`입니다. 기본 대상 주소인 `endpoint`는 접속 방식, 호스트, 포트만 표시합니다. 실패 시 `results.json`의 `failure_stage`와 콘솔의 대괄호 안에 실패 단계가 표시됩니다.
 
 | 단계 | 확인할 내용 |
@@ -259,7 +268,8 @@ HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스�
 | 증상 | 확인할 항목 |
 |---|---|
 | Cube 개요 대신 ABLESTACK 메뉴가 필요합니다. | 단일 화면 설정에서 `hosts[].url`에 해당 메뉴의 실제 URL을 입력합니다. `/ablestack`에는 별도 `selectors.ready` 설정이 필요 없습니다. Cockpit은 상위 문서와 보이는 1단계 iframe을 검사합니다. `selectors.frame`을 입력하면 일치하는 iframe 안에서만 준비 조건을 확인합니다. |
-| Europa의 ABLESTACK 메뉴에서 시간 초과가 발생합니다. | 같은 계정으로 해당 호스트의 Cube에 접속하세요. `[route]`이면 메뉴 권한과 `/ablestack` 경로를 확인하세요. `[ready]`이면 펼쳐진 배포 단계의 제목이나 접힌 요약 아래의 상태 카드가 보이는지 확인하세요. 단일 화면 설정에서 `selectors.ready`를 직접 지정했다면 숨겨진 제목만 기다리도록 설정했는지 살펴보세요. |
+| Europa의 ABLESTACK 메뉴에서 시간 초과가 발생합니다. | 같은 계정으로 해당 호스트의 Cube에 접속하세요. `[route]`이면 메뉴 권한과 `/ablestack` 경로를 확인하세요. `[ready]`이면 배포 단계의 제목이나 요약 아래의 실제 상태값이 보이는지 확인하세요. |
+| 요약과 카드가 한 장으로 나오거나 잘린다는 오류가 표시됩니다. | 콘솔에서 v1.4.16을 확인한 뒤 같은 계정으로 요약을 펼쳐 그 아래 상태 카드가 표시되는지 확인하세요. 단일 화면 설정에서 별도 `selectors.ready`를 지정했다면 이 항목을 빼고 기본 선택자로 다시 실행해 보세요. |
 | 로그인 입력란이나 버튼을 찾지 못합니다. | 일반 로그인 폼인지 확인합니다. 브라우저 개발자 도구로 아이디·비밀번호·버튼 요소를 확인한 뒤 `selectors.user`, `password`, `submit`에 CSS 선택자를 입력합니다. |
 | Mold 도메인이 필요합니다. | `services.mold.domain`에 도메인 값을 입력합니다. 입력란이 다른 버전에서는 `selectors.domain`도 지정합니다. |
 | 로그인 후 화면이 계속 실패합니다. | `url`에 목표 화면의 실제 주소, `login_url`에 같은 사이트의 로그인 페이지를 입력합니다. 두 주소의 스킴, 호스트, 포트가 같아야 합니다. Glue가 다른 SCVM으로 넘기면 실제 활성 주소를 입력합니다. |
@@ -291,7 +301,7 @@ python3 selftest.py
 
 로컬 시험용 로그인 페이지에 실제 브라우저로 접속합니다. HCI 3호스트 전체 성공 및 두 번째 호스트 인증 실패, VM·Standalone 2호스트, HCI 공통 대시보드 전용, 접속 오류와 로딩 시간 초과를 시험합니다. iframe의 상태값과 Wall 그래프가 표시된 시점의 PNG를 검사합니다. 대상별 실패 사유, 인증 정보 제외, PPTX 장수와 이미지 비율, 현장 제출 증빙 첨부, 하단 캡션과 작업 결과 영역 제거를 검증합니다. 결과는 `selftest-output/`에 저장합니다.
 
-언어 요청, Europa의 펼쳐진 개요와 접힌 요약, Glue 경로 전환 및 실패 진단만 시험하려면 `python3 selftest.py --case dashboards`를 실행합니다. 접힌 요약에서는 상태값이 표시될 때까지 기다리는지, 화면 밖 카드가 새로고침 중에도 요약을 펼치지 않고 캡처하는지 확인합니다. Playwright를 사용하는 경우 `--playwright`를 덧붙입니다.
+언어 요청, Europa 대시보드, Glue 경로 전환과 실패 진단은 `python3 selftest.py --case dashboards`로 시험합니다. 접힌 요약과 펼친 요약에서 각각 PNG 두 장이 생성되는지, 아래쪽 카드까지 들어가는지, 파일명과 제목이 맞는지 검사합니다. 캡처가 실패한 경우에도 화면 크기가 복구되는지 확인합니다. Playwright를 사용하는 경우 `--playwright`를 덧붙입니다.
 
 터미널만 시험하려면 `python3 selftest.py --case terminal`을 실행합니다. 주소를 직접 여는 경로와 Cockpit 메뉴로 다시 시도하는 경로에서 Cube·SCVM·CCVM의 Java 조회 명령과 화면 캡처를 확인합니다. Rocky Linux 9.9 RPM 빌드에서는 추가로 실제 Cockpit 터미널에서 소프트웨어 렌더러와 Java 조회를 검사합니다.
 

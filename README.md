@@ -4,21 +4,26 @@ ABLESTACK 관리 화면을 캡처해 **Word와 PowerPoint 구축 완료 보고�
 
 ## 최신 배포 파일
 
-**v1.4.15**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.15 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15)** · [전체 버전별 변경 사항](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
+**v1.4.16**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.16 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.16)** · [전체 버전별 변경 사항](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
 
 | 실행 환경 | 다운로드 | 설치·실행 가이드 |
 | --- | --- | --- |
-| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
-| Rocky Linux 9.8 기반 (x86_64) | [`1.4.15-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
-| Rocky Linux 9.9 기반 (x86_64) | [`1.4.15-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/ablestack-capture-report-1.4.15-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
+| Rocky Linux 9.8 기반 (x86_64) | [`1.4.16-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Rocky Linux 9.9 기반 (x86_64) | [`1.4.16-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/ablestack-capture-report-1.4.16-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
 
-Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다. 이번 버전의 검증 범위는 [릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15)에서 확인하세요.
+Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다. 이번 버전의 검증 범위는 [릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.16)에서 확인하세요.
 
-### v1.4.15에서 달라진 점
+### v1.4.16에서 달라진 점
 
-- **Europa의 Cube → ABLESTACK 화면에서 발생하던 시간 초과를 수정했습니다.** 구축 후 ‘ABLESTACK 클러스터 요약’이 자동으로 접혀도 그대로 캡처합니다. 작업자가 직접 펼칠 필요가 없습니다.
-- 화면에 보이는 상태 카드 중 하나 이상에 실제 상태값이 나타날 때까지 기다립니다. 다른 카드의 자동 새로고침은 캡처를 막지 않습니다.
-- 캡처가 실패하면 콘솔과 `results.json`에서 메뉴가 열리지 않았는지(`route`), 열린 뒤에 상태가 표시되지 않았는지(`ready`) 구분할 수 있습니다. [확인 방법](docs/reference.md#현장-ui에-맞추는-방법)
+**Europa의 Cube → ABLESTACK 화면을 두 장으로 나눠 글자를 더 크게 볼 수 있습니다.** 프로그램이 접힌 요약을 자동으로 펼칩니다. 이미 열려 있으면 그대로 사용합니다.
+
+| 순서 | 보고서에서 확인하는 내용 | 첫 번째 호스트의 PNG 파일명 |
+| --- | --- | --- |
+| 1. 클러스터 요약 | 제품 유형, Cube·Mold 버전, 라이선스, 클러스터 상태 | `Cube#1-ABLESTACK-클러스터요약.png` |
+| 2. 상태 카드 | 스토리지와 호스트 클러스터, 스토리지센터와 클라우드센터 가상머신의 상태 카드 4개 | `Cube#1-ABLESTACK-상태카드.png` |
+
+PowerPoint에는 슬라이드 두 장으로, Word에는 제목과 그림 번호가 다른 두 항목으로 들어갑니다. Diplo처럼 요약과 카드가 분리되지 않은 화면은 기존대로 한 장을 저장합니다. PowerPoint 구성표에서는 다섯 자리 포트를 한 줄로 읽을 수 있게 여백도 조정했습니다.
 
 이 도구는 Microsoft Office 없이 폐쇄망에서 보고서를 생성합니다. Linux는 Rocky Linux 9.8·9.9 컨테이너에서 폐쇄망 설치와 두 형식의 보고서 생성을 확인했습니다. 9.8용 RPM은 설치된 `glibc`와 Python 등 기존 시스템 패키지의 버전을 보존합니다.
 
@@ -69,7 +74,7 @@ Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Window
 
 | 화면 | 수집 내용 |
 | --- | --- |
-| **Cube** | 호스트별 개요, 저장소, 네트워크, ABLESTACK, 터미널. HCI는 호스트별 SCVM 터미널도 수집합니다. CCVM 터미널은 지정한 마스터 호스트에서 한 번 수집합니다. |
+| **Cube** | 호스트별 개요, 저장소, 네트워킹, ABLESTACK 클러스터 요약과 상태 카드, 터미널. HCI는 호스트별 SCVM 터미널도 수집합니다. CCVM 터미널은 지정한 마스터 호스트에서 한 번 수집합니다. |
 | **Mold** | 대시보드, 가상머신, 네트워크, 템플릿, 인프라 정보. 존재하는 물리 네트워크와 트래픽 유형도 캡처합니다. |
 | **Wall** | 종합 대시보드, 호스트 종합현황, 가상머신 종합현황을 수집합니다. |
 | **Glue** | HCI에서 대시보드, 클러스터 호스트, 물리 디스크, 스토리지 디바이스, 데이터 풀을 수집합니다. |

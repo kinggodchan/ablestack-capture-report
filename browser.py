@@ -84,16 +84,50 @@ function hasStatus(el) {
 }
 function rendered(el) {
   if (!onScreen(el)) return false;
-  // Europa collapses the ribbon after deployment. Keep the user's view intact.
+  // Opening Europa's summary exposes the title before the status queries finish.
   if (el.matches('details.ct-deploy-details > summary')) {
     return el.innerText.trim() && find('.ct-system-status .ct-status-card .ct-card-dot-status', hasStatus);
   }
   if (!el.matches('.ct-deploy-ribbon__copy h1')) return true;
+  if (el.closest('details.ct-deploy-details') && find('.ct-system-status .ct-status-card') &&
+      !find('.ct-system-status .ct-status-card .ct-card-dot-status', hasStatus)) return false;
   const title = el.textContent.trim();
   return title && !/^(배포 상태 확인 (중|불가)|checking deployment status|loading|deployment status unavailable)/i.test(title);
 }
 return document.readyState === 'complete' && !find(password) && !find(busy) &&
   !!find(marker, rendered) && (!text || document.body.innerText.includes(text));
+"""
+ABLESTACK_LAYOUT = VISIBLE + """
+const summary = find('details.ct-deploy-details > summary');
+const grid = find('.ct-system-status');
+if (!summary || !grid) return null;
+const cards = Array.from(grid.querySelectorAll('.ct-status-card')).filter(visible);
+if (!cards.length) return null;
+const details = summary.parentElement;
+if (!details.open) details.open = true;
+// Cockpit scrolls inside the frame. Growing the outer viewport alone isn't enough
+// when a nested scroll container is shorter than the frame.
+let edge = innerHeight;
+for (let p = grid.parentElement; p; p = p.parentElement) {
+  if (!p.clientHeight || !/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) continue;
+  if (p.scrollTop) p.scrollTop = 0;
+  edge = Math.min(edge, p.getBoundingClientRect().top + p.clientTop + p.clientHeight);
+}
+const frame = document.defaultView.frameElement;
+const origin = frame?.getBoundingClientRect();
+const dx = frame ? origin.left + frame.clientLeft : 0;
+const dy = frame ? origin.top + frame.clientTop : 0;
+const a = details.getBoundingClientRect(), b = grid.getBoundingClientRect();
+const gap = Math.max(0, Math.min(6, (b.top - a.bottom) / 2, a.left, b.left, a.top,
+                                 innerWidth - Math.max(a.right, b.right)));
+function region(box) {
+  const x = Math.floor(dx + box.left - gap), y = Math.floor(dy + box.top - gap);
+  return {clip: {x, y, width: Math.ceil(dx + box.right + gap) - x,
+                       height: Math.ceil(dy + box.bottom + gap) - y},
+          extra: Math.max(0, Math.ceil(box.bottom + gap - edge))};
+}
+return {summary: region(a), status: region(b),
+        loading: cards.some(c => c.querySelector('.ct-status-card__loading-message'))};
 """
 WALL_READY = VISIBLE + r"""
 const [marker, text, busy, custom] = arguments;
@@ -907,13 +941,19 @@ class Driver:
     def click(self, element):
         self.command("POST", f"/element/{element[ELEMENT]}/click", {})
 
+    def set_viewport(self, width, height):
+        self.command("POST", "/goog/cdp/execute", {
+            "cmd": "Emulation.setDeviceMetricsOverride",
+            "params": {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
+        })
+
     def screenshot(self, clip=None):
         if clip is None:
             encoded = self.command("GET", "/screenshot")
         else:
             reply = self.command("POST", "/goog/cdp/execute", {
                 "cmd": "Page.captureScreenshot",
-                "params": {"format": "png", "captureBeyondViewport": True, "clip": {**clip, "scale": 1}},
+                "params": {"format": "png", "captureBeyondViewport": False, "clip": {**clip, "scale": 1}},
             })
             encoded = reply.get("data") if isinstance(reply, dict) else None
         try:
@@ -1255,6 +1295,66 @@ def list_traffic_types(driver, network):
     return wait_for(ready, driver.timeout, "Mold 물리 네트워크의 트래픽 유형을 읽지 못했습니다.")["types"]
 
 
+def capture_ablestack(driver, css, ready):
+    def layout():
+        if "frame" not in css:
+            regions = driver.script(ABLESTACK_LAYOUT)
+            if regions:
+                return regions
+        return driver.frame_script(css.get("frame", "iframe"), ABLESTACK_LAYOUT)
+
+    if not layout():  # Diplo and the deployment wizard have no summary/card pair.
+        return [driver.screenshot()]
+
+    original = driver.script("return [innerWidth, innerHeight];")
+    failure = "ABLESTACK 클러스터 요약 또는 상태 카드가 잘려 캡처할 수 없습니다."
+
+    def panel(name, width):
+        height = original[1]
+        driver.set_viewport(width, height)
+        last_clip = None
+        # Card polling is independent. Allow a refresh to finish without blocking
+        # the entire capture indefinitely on a single unavailable service.
+        refresh_until = time.monotonic() + min(2, driver.timeout / 2)
+
+        def fitted():
+            nonlocal height, last_clip
+            regions = layout()
+            if not regions:
+                return False
+            region = regions[name]
+            if region["extra"]:
+                height += region["extra"] + 12
+                if height > 4096:
+                    raise CaptureError(failure)
+                driver.set_viewport(width, height)
+                last_clip = None
+                return False
+            clip = region["clip"]
+            if clip != last_clip:
+                last_clip = clip
+                return False
+            if name == "status" and regions["loading"] and time.monotonic() < refresh_until:
+                return False
+            if not ready():
+                return False
+            driver.failure_stage = "screenshot"
+            return clip
+
+        clip = wait_for(fitted, driver.timeout, failure)
+        png = driver.screenshot(clip)
+        after = layout()
+        if not after or after[name]["clip"] != clip or after[name]["extra"]:
+            raise CaptureError(failure)
+        return png
+
+    try:
+        # A narrower summary wraps long versions. Keep the full width for node tables.
+        return [panel("summary", min(original[0], 1360)), panel("status", original[0])]
+    finally:
+        driver.set_viewport(*original)
+
+
 def capture_page(driver, target, previous_page=None):
     kind = target["kind"]
     traffic = target.get("traffic_type")
@@ -1359,7 +1459,12 @@ def capture_page(driver, target, previous_page=None):
     wait_for(ready, driver.timeout, failure)
     captured_page = list_page
     driver.failure_stage = "screenshot"
-    images = capture_list(driver, kind, *traffic_view) if target.get("paginate") else [driver.screenshot()]
+    if ablestack:
+        images = capture_ablestack(driver, css, ready)
+    elif target.get("paginate"):
+        images = capture_list(driver, kind, *traffic_view)
+    else:
+        images = [driver.screenshot()]
     if not ready() or list_page != captured_page:
         raise CaptureError("캡처 중 화면이 변경되었습니다. 대상 화면을 다시 확인합니다.")
     for png in images:

@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.15 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.16 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.16) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **Word 보고서 `report.docx`**와 **PowerPoint 보고서 `report.pptx`**가 만들어집니다. 보고서를 생성하는 PC에 Word나 PowerPoint를 설치할 필요는 없습니다.
 
@@ -23,11 +23,11 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.15 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/CaptureReport.exe)를 받습니다.
+1. [v1.4.16 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
-Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
+Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.16/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
 
 ```powershell
 Get-FileHash .\CaptureReport.exe -Algorithm SHA256
@@ -67,9 +67,9 @@ IP 질문에는 `192.0.2.11`처럼 IP만 넣고, 포트 질문에 포트 번호�
 
 입력을 마치면 바로 캡처를 시작합니다. 입력한 설정과 비밀번호는 이번 실행에서만 사용합니다. 처음 실행할 때는 필요한 구성 요소를 준비하는 데 시간이 걸릴 수 있습니다. 캡처가 끝나면 콘솔 마지막에 보고서 경로가 표시됩니다.
 
-콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.15`가 표시되는지 확인하세요.
+콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.16`가 표시되는지 확인하세요.
 
-Europa에서 **Cube → ABLESTACK**을 열면 ‘ABLESTACK 클러스터 요약’이 접혀 있을 수 있습니다. 직접 펼칠 필요는 없습니다. 화면에 보이는 상태 카드 중 하나에 실제 상태값이 나오면 다른 카드가 새로고침 중이어도 캡처합니다.
+Europa에서 **Cube → ABLESTACK**을 캡처할 때 별도로 누를 버튼은 없습니다. 프로그램이 접힌 요약을 펼치고 그 아래의 상태 카드도 따로 찍습니다. 콘솔에 같은 진행 번호로 ‘클러스터 요약’과 ‘상태 카드’가 한 번씩 나오면 정상입니다.
 
 EXE를 넣은 폴더에서 **`output` → 이번 실행 폴더** 순서로 들어갑니다. 문서로 읽고 편집하려면 `report.docx`를 열고, 슬라이드로 보려면 `report.pptx`를 엽니다.
 
@@ -90,6 +90,8 @@ ABLESTACK-Report/
 | `report.docx` | 본문에서 화면별 확인 목적을 읽고 원본 캡처를 확인할 수 있습니다. 그림 아래에 번호와 화면 이름이 표시됩니다. |
 | `screenshots` | 성공한 캡처의 원본 PNG가 있습니다. `Cube#1-개요.png`처럼 이름으로 화면을 찾습니다. |
 | `results.json` | 각 화면의 캡처 결과와 기록 시간이 들어 있습니다. 메모장으로 열 수 있습니다. |
+
+**첫 번째 Cube를 예로 확인해 보세요.** `screenshots`에서 `Cube#1-ABLESTACK-클러스터요약.png`를 열면 제품과 버전이 보입니다. `Cube#1-ABLESTACK-상태카드.png`에서는 아래쪽 두 장을 포함한 카드 네 개를 함께 볼 수 있습니다. PowerPoint에서는 슬라이드 두 장, Word에서는 그림 두 개를 차례로 찾으세요. Diplo처럼 두 영역이 없는 화면은 한 장만 나옵니다.
 
 두 파일의 표지에는 작업명, 작업자, 구성 유형, 작성 시각이 들어갑니다. 다음 장의 **구축 구성 및 캡처 항목** 표에는 구성 요소, 장비명, IP, 포트, 첨부한 화면이 표시됩니다. 실행할 때 입력한 호스트명과 IP, 포트가 반영되며 포트 입력에서 Enter를 누르면 기본 포트가 표시됩니다. [보고서 예시](../README.md#보고서-예시)
 
