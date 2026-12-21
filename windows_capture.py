@@ -12,7 +12,7 @@ try:
 except (ImportError, OSError):
     sync_playwright = None
 
-from browser import CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
+from browser import ACCEPT_LANGUAGE, CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
 from capture_report import run_cli
 from console_text import console_reason, console_text, print_application_version
 
@@ -43,6 +43,7 @@ class PlaywrightDriver:
             context = self.browser.new_context(
                 viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
                 locale="ko-KR", accept_downloads=False,
+                extra_http_headers={"Accept-Language": ACCEPT_LANGUAGE},
                 ignore_https_errors=target.get("allow_untrusted_tls", False),
             )
             context.set_default_timeout(self.timeout * 1000)

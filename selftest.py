@@ -123,6 +123,28 @@ def handler_for(password, token):
         def do_GET(self):
             parts = urlsplit(self.path)
             query = parse_qs(parts.query)
+            if parts.path == "/language":
+                self.html(escape(self.headers.get("Accept-Language", "")))
+                return
+            if parts.path == "/ablestack":
+                self.html('<iframe src="/europa-status"></iframe>')
+                return
+            if parts.path == "/europa-status":
+                self.html('<div class="ct-deploy-ribbon__copy"><h1>배포 상태 확인 중</h1></div>'
+                          '<script>setTimeout(() => {document.querySelector("h1").textContent = "ABLESTACK 개요";'
+                          'document.body.insertAdjacentHTML("beforeend", "<i id=complete></i>");}, 450)</script>')
+                return
+            if parts.path == "/glue-test":
+                self.html("""<script>
+                  function render() {
+                    const mode = location.search.slice(1);
+                    if (mode === 'redirect' && location.hash === '#/dashboard') location.hash = '/overview';
+                    const ok = location.hash === (mode === 'old' ? '#/dashboard' : '#/overview');
+                    document.body.innerHTML = ok ? '<cd-dashboard-v3><cds-tile>Health</cds-tile></cd-dashboard-v3><i id="complete"></i>' : 'Error';
+                  }
+                  window.onload = window.onhashchange = render;
+                </script>""")
+                return
             if parts.path in {"/terminal-menu-test", "/system"}:
                 self.html(COCKPIT_TERMINAL_MENU)
                 return
@@ -146,7 +168,7 @@ def handler_for(password, token):
                 return
             service, page = route
             cockpit = service.startswith("cube")
-            if self.headers.get("Cookie") != f"demo={token}":
+            if f"demo={token}" not in self.headers.get("Cookie", "").split("; "):
                 self.login(service, cockpit, "failed" in parse_qs(parts.query))
                 return
             if page == "landing":
@@ -218,6 +240,7 @@ document.querySelector('form').onsubmit = function(event) {
             service = urlsplit(self.path).path.strip("/").split("/")[0]
             data = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode())
             good = (data.get("username") == ["demo"] and data.get("password") == [password] and
+                    (not service.startswith("cube") or "CockpitLang=ko" in self.headers.get("Cookie", "")) and
                     (service != "mold" or data.get("domain") == ["test"]))
             if good:
                 self.redirect(f"/{service}/landing", f"demo={token}; HttpOnly; SameSite=Strict; Path=/{service}/")
@@ -257,6 +280,7 @@ def verify_run(folder, expected, secret_values, with_evidence):
         check(row["name"] == name and row["time"].endswith("KST"), f"{name} 결과 또는 시각 누락")
         check(row["service_health"] == "unverified", f"{name} 서비스 상태와 캡처 상태 혼용")
         if reason:
+            check(bool(row.get("failure_stage")), f"{name} 실패 단계 누락")
             check(row["status"] == "failed" and re.search(reason, row["reason"]) and "png" not in row,
                   f"{name} 실패 사유 불일치")
         else:
@@ -424,6 +448,38 @@ def scenario_config(case, base, secret, token, unreachable):
     return config, [(NAMES[key], reasons.get(key)) for key in keys + services]
 
 
+def verify_dashboard_capture(base, playwright):
+    from browser import capture_page, local_driver
+    from capture_pages import cockpit_pages, hash_pages, GLUE_PAGES
+    from capture_report import capture_target
+    if playwright:
+        from windows_capture import local_playwright as factory
+    else:
+        factory = local_driver
+    common = dict(name="test", login_url=base, selectors={}, settle_seconds=0, timeout_seconds=4)
+    cube = dict(common, kind="cockpit", url=base)
+    with factory(4) as driver:
+        with driver.page(cube):
+            driver.navigate(base + "/language")
+            check(driver.script("return document.body.innerText").lower().startswith("ko"), "한국어 요청 헤더 누락")
+            target = next(t for t in cockpit_pages(cube, "vm", None, 1) if t["capture_label"] == "ABLESTACK")
+            images, _ = capture_page(driver, target)
+            check(first_pixel(images[0]) == READY_RGB, "Europa 개요 표시 전에 캡처함")
+            broken = dict(target, url=base + "/system?token=private#/auth?code=private", route=("path", "/system"))
+            with TemporaryDirectory() as tmp:
+                row, = capture_target(driver, broken, Path(tmp), "Cube", None)
+            check(row.get("failure_stage") == "ready" and row.get("actual_url") == base + "/system"
+                  and "private" not in json.dumps(row), "실패 단계 또는 안전한 경로 기록 오류")
+        glue = dict(common, kind="glue", url=base)
+        with driver.page(glue):
+            driver.navigate(base + "/language")
+            for mode in ("old", "new", "redirect"):
+                target = next(hash_pages(dict(glue, url=base + "/glue-test?" + mode), GLUE_PAGES))
+                images, _ = capture_page(driver, target)
+                check(first_pixel(images[0]) == READY_RGB, "Glue " + mode)
+    print("Passed Korean header, Europa iframe, failure diagnostics, and both Glue dashboard routes.", flush=True)
+
+
 def verify_terminal_capture(base, playwright):
     from browser import capture_page, local_driver
     if playwright:
@@ -455,7 +511,7 @@ def verify_terminal_capture(base, playwright):
 
 
 def main():
-    cases = ["hci", "hci-auth-failure", "vm", "standalone", "hci-dashboards", "hci-errors", "terminal"]
+    cases = ["hci", "hci-auth-failure", "vm", "standalone", "hci-dashboards", "hci-errors", "terminal", "dashboards"]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("selftest-output"))
     parser.add_argument("--case", choices=cases, action="append", help="지정한 시나리오만 시험합니다.")
@@ -477,6 +533,9 @@ def main():
         unreachable = f"http://127.0.0.1:{unused.getsockname()[1]}/"
         try:
             for case in selected:
+                if case == "dashboards":
+                    verify_dashboard_capture(base, args.playwright)
+                    continue
                 if case == "terminal":
                     verify_terminal_capture(base, args.playwright)
                     continue

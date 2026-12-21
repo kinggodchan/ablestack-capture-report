@@ -15,10 +15,12 @@ from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
+from capture_pages import ABLESTACK_READY, GLUE_DASHBOARDS
 from config import origin
 from console_text import console_text, print_application_version
 
 ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
+ACCEPT_LANGUAGE = "ko-KR,ko;q=0.9,en;q=0.8"
 USER = 'input[autocomplete="username"],input[name="username"],input[name="user"],input#username,input[type="email"],input[type="text"]'
 WALL_PANELS = "[data-testid*='panel content' i], [data-testid*='panel-content' i], [class*='panel-content']"
 WALL_WAIT_FAILURES = {
@@ -36,7 +38,7 @@ return !!context;
 DEFAULTS = {
     "cockpit": {"user": "#login-user-input", "password": "#login-password-input", "submit": "#login-button",
                 # ABLESTACK 메뉴는 초기 안내 문단을 실제 상태 요약으로 바꾼 뒤 캡처합니다.
-                "ready": "#system_information_os_text:not(:empty), #main-ribbon-description:not(:empty):not(:has(> p))",
+                "ready": "#system_information_os_text:not(:empty), " + ABLESTACK_READY,
                 "login_error": "#login-error-message"},
     "glue": {"ready": "cd-overview-health-card, cd-overview-storage-card, cd-health, cd-dashboard-v3 cds-tile, cd-dashboard-v3 .card, cd-overview cds-tile, cd-dashboard .card, cd-dashboard-v3 .cds--tile, cd-overview .cds--tile, cd-dashboard .cds--tile"},
     "mold": {"ready": ".capacity-dashboard .ant-statistic, .capacity-dashboard .ant-progress, .dashboard-card"},
@@ -73,10 +75,16 @@ function find(css, test = visible) {
 FORM = VISIBLE + """
 return find(arguments[0]);
 """
-READY = VISIBLE + """
+READY = VISIBLE + r"""
 const [marker, text, busy, password] = arguments;
+function rendered(el) {
+  if (!onScreen(el)) return false;
+  if (!el.matches('.ct-deploy-ribbon__copy h1')) return true;
+  const title = el.textContent.trim();
+  return title && !/^(배포 상태 확인 (중|불가)|checking deployment status|loading|deployment status unavailable)/i.test(title);
+}
 return document.readyState === 'complete' && !find(password) && !find(busy) &&
-  !!find(marker, onScreen) && (!text || document.body.innerText.includes(text));
+  !!find(marker, rendered) && (!text || document.body.innerText.includes(text));
 """
 WALL_READY = VISIBLE + r"""
 const [marker, text, busy, custom] = arguments;
@@ -838,7 +846,7 @@ class Driver:
 
     @contextmanager
     def page(self, target):
-        options = {"args": ["--headless", "--window-size=1920,1080", "--lang=ko-KR",
+        options = {"args": ["--headless", "--window-size=1920,1080", "--lang=ko-KR", "--accept-lang=ko-KR,ko,en",
                             "--force-device-scale-factor=1", "--disable-dev-shm-usage"],
                    "prefs": {"intl.accept_languages": "ko-KR,ko,en", "credentials_enable_service": False,
                              "profile.password_manager_enabled": False}}
@@ -916,6 +924,10 @@ class Driver:
         return None
 
 
+def glue_dashboard(target):
+    return target["kind"] == "glue" and target.get("route") == ("fragment", GLUE_DASHBOARDS[0])
+
+
 def target_route_ready(driver, target):
     actual = driver.check_origin(target["url"])
     parts = urlsplit(actual)
@@ -926,6 +938,8 @@ def target_route_ready(driver, target):
             return parts.path.rstrip("/") == value
         if kind in {"fragment", "traffic"}:
             path, _, query = parts.fragment.partition("?")
+            if glue_dashboard(target):
+                return path.rstrip("/") in GLUE_DASHBOARDS
             return path.rstrip("/") == value and (kind == "fragment" or parse_qs(query).get("tab") == ["traffic.types"])
         return (parts.path + "/").startswith(f"/d/{value}/")
     expected = target.get("expected_route", "")
@@ -933,9 +947,7 @@ def target_route_ready(driver, target):
 
 
 def ready_for_capture(driver, target, css):
-    if not target_route_ready(driver, target):
-        return False
-    if driver.field(css["password"]) or driver.field(css["busy"]):
+    if driver.field(css["busy"]):
         return False
     args = (css["ready"], target.get("ready_text", ""), css["busy"], css["password"])
     if "frame" not in css and driver.script(READY, *args):
@@ -1053,6 +1065,9 @@ def authenticate(driver, target, username, password):
         return driver.field(css["user"])
 
     field = wait_for(login_field, driver.timeout, "로그인 입력란을 찾지 못했습니다. 로그인 URL과 user 선택자를 확인합니다.")
+    if target["kind"] == "cockpit":
+        # Only this isolated browser session sees the Cockpit language preference.
+        driver.script("document.cookie = 'CockpitLang=ko; Path=/; SameSite=Lax';")
     driver.type_into(field, username)
     if target.get("domain"):
         domain = wait_for(lambda: driver.field(css["domain"]), driver.timeout, "Mold 도메인 입력란을 확인합니다.")
@@ -1243,10 +1258,12 @@ def capture_page(driver, target, previous_page=None):
     parts = urlsplit(url)
     explicit = url != target["login_url"] or parts.path.strip("/") or parts.query or parts.fragment
     if previous_page is not None:
+        driver.failure_stage = "pagination"
         if (not target_route_ready(driver, target) or
                 not driver.script(LIST_PAGINATION, kind, previous_page["page"], *traffic_view)):
             raise CaptureError(f"{kind.title()} 목록에서 다음 페이지를 열지 못했습니다.")
     elif traffic:
+        driver.failure_stage = "traffic"
         if not target_route_ready(driver, target):
             driver.navigate(url)
 
@@ -1259,24 +1276,38 @@ def capture_page(driver, target, previous_page=None):
             return status
 
         wait_for(select_traffic, driver.timeout, f"Mold의 {traffic} 트래픽 유형을 열지 못했습니다.")
-    elif explicit and not target.get("terminal") and driver.check_origin(url) != url:
+    elif explicit and not target.get("terminal") and driver.check_origin(url) != url and not (
+            glue_dashboard(target) and target_route_ready(driver, target)):
         driver.navigate(url)
 
     wall_state = "route"
     list_page = None
+    retry_dashboard_at = (time.monotonic() + min(5, driver.timeout / 2)
+                          if glue_dashboard(target) else None)
 
     def ready():
-        nonlocal wall_state, list_page
+        nonlocal wall_state, list_page, retry_dashboard_at
+        on_route = target_route_ready(driver, target)
+        if previous_page is None:
+            driver.failure_stage = "ready" if on_route else "route"
         if driver.field(css["password"]):
             raise CaptureError("인증 실패. 대상 주소에서 로그인 화면이 다시 표시되었습니다.")
         if kind == "wall":
             wall_state = "route"
-            if target_route_ready(driver, target):
+            if on_route:
                 wall_state = driver.script(WALL_READY, css["ready"], target.get("ready_text", ""), css["busy"],
                                            "ready" in target["selectors"])
             return wall_state == "ready"
-        if not ready_for_capture(driver, target, css):
+        if not on_route or not ready_for_capture(driver, target, css):
+            if retry_dashboard_at is not None and time.monotonic() >= retry_dashboard_at:
+                retry_dashboard_at = None
+                actual = urlsplit(driver.check_origin(url)).fragment.partition("?")[0].rstrip("/")
+                if not on_route or not driver.field(css["busy"]):
+                    alternate = GLUE_DASHBOARDS[0] if actual == GLUE_DASHBOARDS[1] else GLUE_DASHBOARDS[1]
+                    driver.failure_stage = "navigation"
+                    driver.navigate(parts._replace(fragment=alternate).geturl())
             return False
+        retry_dashboard_at = None
         if traffic and not driver.script(TRAFFIC_TABLE_READY, kind, None, *traffic_view):
             return False
         if target.get("paginate"):
@@ -1291,6 +1322,7 @@ def capture_page(driver, target, previous_page=None):
     if previous_page is not None:
         failure = f"{kind.title()} 다음 페이지의 번호와 목록이 갱신되지 않았습니다."
     if target.get("terminal"):
+        driver.failure_stage = "terminal"
         ready = run_terminal(driver, target)
         failure = "캡처용 터미널 화면이 변경되었습니다."
     else:
@@ -1303,6 +1335,7 @@ def capture_page(driver, target, previous_page=None):
     time.sleep(target["settle_seconds"])
     wait_for(ready, driver.timeout, failure)
     captured_page = list_page
+    driver.failure_stage = "screenshot"
     images = capture_list(driver, kind, *traffic_view) if target.get("paginate") else [driver.screenshot()]
     if not ready() or list_page != captured_page:
         raise CaptureError("캡처 중 화면이 변경되었습니다. 대상 화면을 다시 확인합니다.")

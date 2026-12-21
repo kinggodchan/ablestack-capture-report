@@ -14,7 +14,8 @@ from uuid import uuid4
 
 from browser import (PHYSICAL_NETWORK_LINKS, TRAFFIC_TABLE_READY, CaptureError, DriverError,
                      authenticate, capture_page, list_traffic_types, local_driver, target_route_ready)
-from capture_pages import physical_network_pages, physical_traffic_pages
+from capture_pages import (COCKPIT_PAGES, GLUE_PAGES, MOLD_PAGES, WALL_DASHBOARDS,
+                           physical_network_pages, physical_traffic_pages)
 from config import KINDS, account_password, load, origin, string
 from console_text import console_name, console_reason, console_text
 from report import DEVICE_LABELS, png_dimensions, write_report
@@ -22,6 +23,11 @@ from word_report import write_word_report
 
 KST = timezone(timedelta(hours=9))
 SCREENSHOT_PREFIX = {"glue": "Glue", "mold": "Mold", "wall": "Wall"}
+SAFE_PATHS = {"/", "/login", "/client", "/system/terminal", "/error", "/logout"}
+SAFE_PATHS.update(path for _, path, _ in COCKPIT_PAGES)
+SAFE_PATHS.update(path for _, path in WALL_DASHBOARDS.values())
+SAFE_ROUTES = {"/overview", "/login", "/error", "/404"}
+SAFE_ROUTES.update(path.partition("?")[0] for _, path, *_ in GLUE_PAGES + MOLD_PAGES if path)
 
 
 def timestamp():
@@ -35,6 +41,25 @@ def filename_component(value):
 def report_endpoint(url):
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
+
+
+def failure_details(driver, target, error, stage):
+    """Never serialize arbitrary browser URLs, query strings, or login redirects."""
+    result = {"reason": failure_reason(error), "failure_stage": stage}
+    if stage == "startup":
+        return result
+    try:
+        actual = driver.script("return location.href;")
+        if not isinstance(actual, str) or origin(actual) != origin(target["url"]):
+            return result
+        parts = urlsplit(actual)
+        path = parts.path if parts.path.rstrip("/") in SAFE_PATHS or parts.path == "/" else ""
+        route = parts.fragment.partition("?")[0].rstrip("/")
+        suffix = "#" + route if path and route in SAFE_ROUTES else ""
+        result["actual_url"] = report_endpoint(target["url"]) + path + suffix
+    except (CaptureError, DriverError, ValueError, OSError):
+        pass  # An unreachable browser must not mask the original error.
+    return result
 
 
 def collect_evidence(entries, folder=None):
@@ -77,6 +102,7 @@ def capture_target(driver, target, folder, prefix, login_error):
         images = []
         if error is None:
             try:
+                driver.failure_stage = "navigation"
                 images, list_page = capture_page(driver, target, list_page)
                 for image in images:
                     png_dimensions(image)
@@ -84,7 +110,7 @@ def capture_target(driver, target, folder, prefix, login_error):
                     for network_id, name in driver.script(PHYSICAL_NETWORK_LINKS, "mold"):
                         networks.setdefault(network_id, name)
             except (CaptureError, DriverError, ValueError) as exc:
-                error = failure_reason(exc)
+                error = failure_details(driver, target, exc, driver.failure_stage)
 
         has_next = list_page is not None and list_page["hasNext"]
         split = len(images) > 1
@@ -96,7 +122,7 @@ def capture_target(driver, target, folder, prefix, login_error):
             row.update(name=f"{row['name']} ({number}페이지)", page=number)
             suffix = f"-{number:02d}"
         if error is not None:
-            yield dict(row, status="failed", reason=error)
+            yield dict(row, status="failed", **error)
             break
 
         sections = ("상단", "하단") if split else ("",)
@@ -117,7 +143,8 @@ def capture_target(driver, target, folder, prefix, login_error):
         try:
             types = list_traffic_types(driver, network)
         except (CaptureError, DriverError) as exc:
-            yield from capture_target(driver, network, folder, prefix, failure_reason(exc))
+            details = failure_details(driver, network, exc, "traffic")
+            yield from capture_target(driver, network, folder, prefix, details)
             continue
         for screen in physical_traffic_pages(network, types):
             yield from capture_target(driver, screen, folder, prefix, None)
@@ -145,21 +172,25 @@ def collect_targets(driver, targets, accounts, folder, startup_error):
         _, first = group[0]
         group_start = len(rows)
         prefix = SCREENSHOT_PREFIX.get(first["kind"], f"Cube#{group_number}")
-        login_error = startup_error
+        login_error = {"reason": startup_error, "failure_stage": "startup"} if startup_error else None
         with ExitStack() as session:
             if login_error is None:
+                stage = "startup"
                 try:
                     account = accounts[first["account"]]
                     password = account_password(account)
                     session.enter_context(driver.page(first))
+                    stage = "login"
                     authenticate(driver, first, account["username"], password)
                 except (CaptureError, DriverError, ValueError) as exc:
-                    login_error = failure_reason(exc)
+                    login_error = failure_details(driver, first, exc, stage)
             for index, target in group:
                 for row in capture_target(driver, target, folder, prefix, login_error):
                     rows.append(row)
                     message = (console_text("캡처 완료", "Captured") if row["status"] == "success"
                                else console_reason(row["reason"], "Capture failed. See results.json for details."))
+                    if "failure_stage" in row:
+                        message += f" [{row['failure_stage']}] {row.get('actual_url', row['endpoint'])}"
                     print(f"[{index}/{len(targets)}] {console_name(row)}  {message}", flush=True)
         screens = dict.fromkeys(row.get("screen", "기본 화면") for row in rows[group_start:]
                                 if row["status"] == "success")

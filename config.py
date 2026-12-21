@@ -112,10 +112,29 @@ def verification_evidence(path, items):
     return entries
 
 
+def europa_mold_endpoint(url, login, item, version, targets):
+    """Normalize the old Cockpit report preset without rewriting site files."""
+    parts = urlsplit(url)
+    if parts.port != 18080 or parts.path.rstrip("/") != "/client" or parts.query or parts.fragment:
+        return url, login
+    if parts.scheme == "https" and ("url" in item or "scheme" in item):
+        return url, login
+    cube_ports = {origin(t["url"])[2] for t in targets if t["kind"] == "cockpit"}
+    if version == "diplo" or (not version and cube_ports != {19090}):
+        return url, login
+    # Only update a matching login origin. Never forward credentials to another host.
+    new_netloc = parts.netloc.rsplit(":", 1)[0] + ":18443"
+    if origin(login)[1:] == origin(url)[1:]:
+        login = urlsplit(login)._replace(scheme="https", netloc=new_netloc).geturl()
+    return parts._replace(scheme="https", netloc=new_netloc, path="/client/").geturl(), login
+
+
 def load(path):
     data = json.load(sys.stdin) if path == "-" else json.loads(Path(path).read_text(encoding="utf-8-sig"))
     require(isinstance(data, dict), "최상위 JSON 객체를 확인합니다.")
     mode = str(data.get("deployment_type", "")).lower()
+    version = str(data.get("ablestack_version", "")).lower()
+    require(version in {"", "europa", "diplo"}, "ablestack_version은 Europa 또는 Diplo입니다.")
     require(mode in {"hci", "vm", "standalone"}, "deployment_type은 hci, vm, standalone 중 하나입니다.")
     details = data.get("capture_details", False)
     require(type(details) is bool, "capture_details는 true 또는 false입니다.")
@@ -181,6 +200,8 @@ def load(path):
             login = parts._replace(path="/" if kind == "cockpit" else parts.path, fragment="").geturl()
         if "login_url" in item:
             login = endpoint(item["login_url"])
+        if kind == "mold":
+            url, login = europa_mold_endpoint(url, login, item, version, targets)
         require(origin(url) == origin(login), f"{name}의 url과 login_url은 동일한 사이트여야 합니다.")
         selectors = item.get("selectors", {})
         require(isinstance(selectors, dict) and set(selectors) <= SELECTORS, f"{name}의 selectors 키를 확인합니다.")

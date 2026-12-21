@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import time
 
-from browser import CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
+from browser import ACCEPT_LANGUAGE, CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
 from console_text import console_text, print_application_version
 
 
@@ -101,6 +101,8 @@ class EdgeDriver:
             tab = self.command("Target.createTarget", {"url": "about:blank", "browserContextId": context})["targetId"]
             self.session = self.command("Target.attachToTarget", {"targetId": tab, "flatten": True})["sessionId"]
             self.command("Page.enable")
+            self.command("Network.enable")
+            self.command("Network.setExtraHTTPHeaders", {"headers": {"Accept-Language": ACCEPT_LANGUAGE}})
             self.command("Page.setLifecycleEventsEnabled", {"enabled": True})
             self.command("Emulation.setDeviceMetricsOverride", {
                 "width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": False,

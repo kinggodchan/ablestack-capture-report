@@ -152,6 +152,8 @@ jobs:
             fi
             echo 'Verified every preinstalled RPM version was preserved.'
           fi
+          docker cp test_compatibility.py "$container:$app_dir/test_compatibility.py"
+          docker exec -w "$app_dir" "$container" python3 -B -m unittest -v test_compatibility
           docker cp selftest.py "$container:$app_dir/selftest.py"
           docker cp linux/test-wizard.py "$container:$app_dir/test-wizard.py"
           docker exec --user root --env HOME=/root "$container" \
@@ -172,7 +174,7 @@ jobs:
             exit 1
           fi
           CHROME_BIN=/nonexistent CHROMEDRIVER=/nonexistent \
-            python3 "$app_dir/selftest.py" --case hci-dashboards --case terminal --out "$HOME/report-test"
+            python3 "$app_dir/selftest.py" --case hci-dashboards --case dashboards --case terminal --out "$HOME/report-test"
           python3 "$app_dir/test-wizard.py"
           TEST
           if [[ "$ABLESTACK_COMMANDS" == true ]]; then

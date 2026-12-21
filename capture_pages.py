@@ -3,11 +3,14 @@
 from urllib.parse import urlencode, urlsplit
 
 
+ABLESTACK_READY = ("#main-ribbon-description:not(:empty):not(:has(> p)), "
+                   ".ct-deploy-ribbon__copy h1:not(:empty)")
+GLUE_DASHBOARDS = ("/dashboard", "/overview")
 COCKPIT_PAGES = (
     ("개요", "/system", "#system_information_os_text:not(:empty), #system_uptime:not(:empty), #system-information"),
     ("저장소", "/storage", "#storage, #storage-overview, .storage-page, table, .pf-v5-c-card, .pf-v6-c-card"),
     ("네트워킹", "/network", "#networking-interfaces, #networking-graphs, #networking table"),
-    ("ABLESTACK", "/ablestack", "#main-ribbon-description:not(:empty):not(:has(> p))"),
+    ("ABLESTACK", "/ablestack", ABLESTACK_READY),
 )
 MOLD_LIST = ".ant-table-container, .ant-table, [role='table'], .ant-empty"
 PHYSICAL_NETWORK = "/physicalnetwork"
@@ -28,7 +31,7 @@ MOLD_PAGES = (
 )
 GLUE_LIST = "cd-table table, cd-table .datatable-body, ngx-datatable .datatable-body, cds-table table, table, [role='table']"
 GLUE_PAGES = (
-    ("대시보드", "/dashboard", None, False),
+    ("대시보드", GLUE_DASHBOARDS[0], None, False),
     ("클러스터 호스트", "/hosts", "cd-hosts, " + GLUE_LIST, True),
     ("물리 디스크", "/inventory", "cd-inventory, " + GLUE_LIST, True),
     ("스토리지 디바이스", "/osd", "cd-osd-list, " + GLUE_LIST, True),

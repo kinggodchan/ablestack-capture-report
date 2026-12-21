@@ -19,6 +19,7 @@ type siteConfig struct {
 	Project        string                 `json:"project"`
 	Operator       string                 `json:"operator"`
 	DeploymentType string                 `json:"deployment_type"`
+	StackVersion   string                 `json:"ablestack_version"`
 	CaptureDetails bool                   `json:"capture_details"`
 	MasterHost     string                 `json:"master_host,omitempty"`
 	Accounts       map[string]siteAccount `json:"accounts"`
@@ -124,6 +125,7 @@ func (w *siteSetup) collect(options executionOptions, operator string) siteConfi
 		Project:          project,
 		Operator:         operator,
 		DeploymentType:   mode,
+		StackVersion:     map[string]string{"1": "Europa", "2": "Diplo"}[version],
 		CaptureDetails:   true,
 		Accounts:         make(map[string]siteAccount),
 		Hosts:            make([]siteTarget, 0),
