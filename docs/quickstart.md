@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.14 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.14) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.15 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.15) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **Word 보고서 `report.docx`**와 **PowerPoint 보고서 `report.pptx`**가 만들어집니다. 보고서를 생성하는 PC에 Word나 PowerPoint를 설치할 필요는 없습니다.
 
@@ -23,11 +23,11 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.14 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.14/CaptureReport.exe)를 받습니다.
+1. [v1.4.15 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
-Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.14/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
+Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.15/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
 
 ```powershell
 Get-FileHash .\CaptureReport.exe -Algorithm SHA256
@@ -67,7 +67,9 @@ IP 질문에는 `192.0.2.11`처럼 IP만 넣고, 포트 질문에 포트 번호�
 
 입력을 마치면 바로 캡처를 시작합니다. 입력한 설정과 비밀번호는 이번 실행에서만 사용합니다. 처음 실행할 때는 필요한 구성 요소를 준비하는 데 시간이 걸릴 수 있습니다. 캡처가 끝나면 콘솔 마지막에 보고서 경로가 표시됩니다.
 
-콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.14`가 표시되는지 확인하세요.
+콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.15`가 표시되는지 확인하세요.
+
+Europa에서 **Cube → ABLESTACK**을 열면 ‘ABLESTACK 클러스터 요약’이 접혀 있을 수 있습니다. 직접 펼칠 필요는 없습니다. 화면에 보이는 상태 카드 중 하나에 실제 상태값이 나오면 다른 카드가 새로고침 중이어도 캡처합니다.
 
 EXE를 넣은 폴더에서 **`output` → 이번 실행 폴더** 순서로 들어갑니다. 문서로 읽고 편집하려면 `report.docx`를 열고, 슬라이드로 보려면 `report.pptx`를 엽니다.
 
@@ -107,6 +109,7 @@ Cube 화면은 자동으로 한국어를 요청합니다. 콘솔에서 영어를
 
 | 보이는 문제 | 먼저 확인할 것 |
 | --- | --- |
+| **Europa에서 ABLESTACK 화면만 빠짐** | 같은 계정으로 해당 호스트의 Cube에 로그인해 **ABLESTACK** 메뉴를 여세요. `[route]`가 뜨면 메뉴 접근 권한과 주소를 확인하세요. `[ready]`가 뜨면 요약 아래의 상태 카드가 모두 ‘확인 중’으로 남아 있는지 확인하세요. |
 | **Mold 화면이 모두 빠짐** | Europa에서는 같은 PC에서 `https://CCVM-IP:18443/client/`가 열리는지 확인하세요. CCVM-IP는 입력한 Mold IP로 바꾸세요. 이전 설정 파일을 쓴다면 [주소 보정 조건](reference.md#europa-mold-주소-보정)을 확인하세요. Diplo의 기본값은 HTTP와 포트 `8080`입니다. |
 | **주소에 연결할 수 없음** | 같은 PC의 브라우저에서 해당 서비스 주소를 열어 봅니다. IP와 포트를 각각 확인합니다. 선택한 ABLESTACK 버전과 표의 기본 주소가 맞는지 확인합니다. |
 | **인증서 오류** | 접속하려던 현장 장비와 주소가 맞는지 확인합니다. 승인된 인증서를 쓰는지 담당자에게 문의하세요. |

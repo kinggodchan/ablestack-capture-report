@@ -4,7 +4,8 @@ from urllib.parse import urlencode, urlsplit
 
 
 ABLESTACK_READY = ("#main-ribbon-description:not(:empty):not(:has(> p)), "
-                   ".ct-deploy-ribbon__copy h1:not(:empty)")
+                   ".ct-deploy-ribbon__copy h1:not(:empty), "
+                   "details.ct-deploy-details:not([open]) > summary")
 GLUE_DASHBOARDS = ("/dashboard", "/overview")
 COCKPIT_PAGES = (
     ("개요", "/system", "#system_information_os_text:not(:empty), #system_uptime:not(:empty), #system-information"),

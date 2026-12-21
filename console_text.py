@@ -59,6 +59,8 @@ ERRORS = {
     "브라우저 PNG 응답": "Could not read the screenshot returned by the browser.",
     "브라우저 오류": "A browser command failed. Check the browser version, URL, and page selectors.",
     "화면 로딩 시간 초과.": "The page did not load in time. Check the URL, readiness condition, and timeout.",
+    "Cockpit에서 ABLESTACK 메뉴가": "Cockpit did not open the ABLESTACK page. Check the URL and menu permissions.",
+    "ABLESTACK 화면 대기 시간 초과.": "ABLESTACK timed out. Check for status cards below the cluster summary or the deployment steps.",
     "Wall 대시보드 주소가 일치하지": "The Wall dashboard address did not match. Check its UID and account permissions.",
     "Wall 패널 로딩 시간 초과.": "Wall dashboard panels timed out. Check the dashboard data sources.",
     "Wall 대시보드는 열렸지만": "The Wall dashboard opened, but no rendered panels were found.",

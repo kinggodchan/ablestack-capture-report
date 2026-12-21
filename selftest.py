@@ -127,9 +127,38 @@ def handler_for(password, token):
                 self.html(escape(self.headers.get("Accept-Language", "")))
                 return
             if parts.path == "/ablestack":
-                self.html('<iframe src="/europa-status"></iframe>')
+                src = "/europa-status"
+                if parts.query in ("deployed", "waiting"):
+                    src += "?" + parts.query
+                self.html(f'<iframe src="{src}"></iframe>')
                 return
             if parts.path == "/europa-status":
+                if parts.query in ("deployed", "waiting"):
+                    # Europa closes the deployment ribbon when the cluster is built.
+                    self.html("""
+                      <h1>ABLESTACK Cube</h1>
+                      <details class="ct-deploy-details">
+                        <summary>ABLESTACK 클러스터 요약</summary>
+                        <div class="ct-deploy-ribbon__copy"><h1>ABLESTACK 개요</h1></div>
+                      </details>
+                      <div class="ct-system-status">
+                        <div class="ct-status-card"><h2>호스트 클러스터 상태</h2>
+                          <span class="ct-card-dot-status">확인 중</span>
+                        </div>
+                        <div class="ct-status-card" style="margin-top:150vh">
+                          <span class="ct-card-dot-status">Running</span>
+                          <span class="ct-status-card__loading-message">
+                            <span class="pf-v6-c-spinner ct-status-card__loading-spinner">↻</span>
+                          </span>
+                        </div>
+                      </div>
+                      <script>
+                        if (location.search === '?deployed') setTimeout(() => {
+                          document.querySelector('.ct-card-dot-status').textContent = 'Health OK';
+                          document.body.insertAdjacentHTML('beforeend', '<i id="complete"></i>');
+                        }, 600);
+                      </script>""")
+                    return
                 self.html('<div class="ct-deploy-ribbon__copy"><h1>배포 상태 확인 중</h1></div>'
                           '<script>setTimeout(() => {document.querySelector("h1").textContent = "ABLESTACK 개요";'
                           'document.body.insertAdjacentHTML("beforeend", "<i id=complete></i>");}, 450)</script>')
@@ -465,9 +494,17 @@ def verify_dashboard_capture(base, playwright):
             target = next(t for t in cockpit_pages(cube, "vm", None, 1) if t["capture_label"] == "ABLESTACK")
             images, _ = capture_page(driver, target)
             check(first_pixel(images[0]) == READY_RGB, "Europa 개요 표시 전에 캡처함")
+            images, _ = capture_page(driver, dict(target, url=base + "/ablestack?deployed"))
+            check(first_pixel(images[0]) == READY_RGB, "Europa 상태 조회가 끝나기 전에 캡처함")
+            check(driver.frame_script("iframe", "return !!document.querySelector('details:not([open])');"),
+                  "접힌 클러스터 요약의 표시 상태가 변경됨")
             broken = dict(target, url=base + "/system?token=private#/auth?code=private", route=("path", "/system"))
             with TemporaryDirectory() as tmp:
                 row, = capture_target(driver, broken, Path(tmp), "Cube", None)
+                stalled = dict(target, url=base + "/ablestack?waiting")
+                pending, = capture_target(driver, stalled, Path(tmp), "Cube", None)
+                check(pending.get("failure_stage") == "ready" and "상태 카드" in pending.get("reason", ""),
+                      "상태를 조회 중인 요약에서 잘못된 캡처 또는 진단")
             check(row.get("failure_stage") == "ready" and row.get("actual_url") == base + "/system"
                   and "private" not in json.dumps(row), "실패 단계 또는 안전한 경로 기록 오류")
         glue = dict(common, kind="glue", url=base)

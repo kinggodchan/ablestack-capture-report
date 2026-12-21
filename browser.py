@@ -77,8 +77,17 @@ return find(arguments[0]);
 """
 READY = VISIBLE + r"""
 const [marker, text, busy, password] = arguments;
+function hasStatus(el) {
+  const value = el.innerText.trim();
+  return onScreen(el) && value && !/^(확인 중|checking|loading)[.\s…]*$/i.test(value) &&
+    !el.closest('.ct-status-card').querySelector('.ct-status-card__loading-message');
+}
 function rendered(el) {
   if (!onScreen(el)) return false;
+  // Europa collapses the ribbon after deployment. Keep the user's view intact.
+  if (el.matches('details.ct-deploy-details > summary')) {
+    return el.innerText.trim() && find('.ct-system-status .ct-status-card .ct-card-dot-status', hasStatus);
+  }
   if (!el.matches('.ct-deploy-ribbon__copy h1')) return true;
   const title = el.textContent.trim();
   return title && !/^(배포 상태 확인 (중|불가)|checking deployment status|loading|deployment status unavailable)/i.test(title);
@@ -1256,6 +1265,13 @@ def capture_page(driver, target, previous_page=None):
         css["busy"] = ", ".join(filter(None, (css["busy"], loaders)))
     url = target["url"]
     parts = urlsplit(url)
+    ablestack = (kind == "cockpit" and parts.path.rstrip("/") == "/ablestack" and
+                 target["selectors"].get("ready", ABLESTACK_READY) == ABLESTACK_READY)
+    if ablestack:
+        css["ready"] = ABLESTACK_READY
+        if "busy" not in target["selectors"]:
+            # A polling card has its own loading state. Keep page-wide blockers and custom selectors.
+            css["busy"] = f':is({css["busy"]}):not(.ct-status-card .ct-status-card__loading-spinner)'
     explicit = url != target["login_url"] or parts.path.strip("/") or parts.query or parts.fragment
     if previous_page is not None:
         driver.failure_stage = "pagination"
@@ -1326,6 +1342,13 @@ def capture_page(driver, target, previous_page=None):
         ready = run_terminal(driver, target)
         failure = "캡처용 터미널 화면이 변경되었습니다."
     else:
+        if ablestack:
+            def ablestack_failure():
+                if driver.failure_stage == "route":
+                    return "Cockpit에서 ABLESTACK 메뉴가 열리지 않았습니다. 접속 주소와 메뉴 권한을 확인합니다."
+                return "ABLESTACK 화면 대기 시간 초과. 클러스터 요약 아래의 상태 카드나 배포 단계가 표시되는지 확인합니다."
+
+            failure = ablestack_failure
         if kind == "wall":
             def wall_failure():
                 return WALL_WAIT_FAILURES.get(wall_state, "Wall 화면 로딩 시간 초과.")
