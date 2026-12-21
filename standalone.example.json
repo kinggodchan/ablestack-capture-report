@@ -33,7 +33,7 @@
   "services": {
     "mold": {
       "name": "Mold",
-      "url": "http://192.0.2.30:18080/client/",
+      "url": "https://192.0.2.30:18443/client/",
       "allow_untrusted_tls": false
     },
     "wall": {

@@ -58,13 +58,39 @@ func promptForSite(input *bufio.Reader, options executionOptions, operator strin
 	return config, wizard.err
 }
 
+func versionFromOSRelease(contents string) string {
+	var prettyName string
+	for _, line := range strings.Split(contents, "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(key) == "PRETTY_NAME" {
+			prettyName = strings.ToLower(value)
+		}
+	}
+	europa := strings.Contains(prettyName, "europa")
+	diplo := strings.Contains(prettyName, "diplo")
+	switch {
+	case europa && !diplo:
+		return "1"
+	case diplo && !europa:
+		return "2"
+	default:
+		return ""
+	}
+}
+
 func (w *siteSetup) collect(options executionOptions, operator string) siteConfig {
 	modes := map[string]string{"1": "hci", "2": "vm", "3": "standalone"}
 	mode := modes[w.ask(consoleText("구성 유형 (1 HCI / 2 VM / 3 Standalone)", "Deployment type (1 HCI / 2 VM / 3 Standalone)"), "", consoleText("1, 2, 3 중 하나를 입력하세요.", "Enter 1, 2, or 3."), func(value string) bool {
 		return modes[value] != ""
 	})]
+	defaultVersion := ""
+	if runtime.GOOS == "linux" {
+		if contents, err := os.ReadFile("/etc/os-release"); err == nil {
+			defaultVersion = versionFromOSRelease(string(contents))
+		}
+	}
 	version := w.ask(consoleText("ABLESTACK 버전 (1 Europa / 2 Diplo)", "ABLESTACK version (1 Europa / 2 Diplo)"),
-		"", consoleText("1 또는 2를 입력하세요.", "Enter 1 or 2."), func(value string) bool {
+		defaultVersion, consoleText("1 또는 2를 입력하세요.", "Enter 1 or 2."), func(value string) bool {
 			return value == "1" || value == "2"
 		})
 	cubePort, gluePort, moldPort, wallPort := 19090, 18443, 18443, 18081

@@ -4,17 +4,17 @@ ABLESTACK 관리 화면을 캡처해 **Word와 PowerPoint 구축 완료 보고�
 
 ## 최신 배포 파일
 
-**v1.4.11**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.11 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.11)** · [전체 버전별 변경 사항](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
+**v1.4.12**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.12 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.12)** · [전체 버전별 변경 사항](https://github.com/mincheol-jeong/ablestack-capture-report/releases)
 
 | 실행 환경 | 다운로드 | 설치·실행 가이드 |
 | --- | --- | --- |
-| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.11/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
-| Rocky Linux 9.8 기반 (x86_64) | [`1.4.11-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.11/ablestack-capture-report-1.4.11-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
-| Rocky Linux 9.9 기반 (x86_64) | [`1.4.11-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.11/ablestack-capture-report-1.4.11-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.12/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
+| Rocky Linux 9.8 기반 (x86_64) | [`1.4.12-1.el9_8` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.12/ablestack-capture-report-1.4.12-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Rocky Linux 9.9 기반 (x86_64) | [`1.4.12-1.el9_9` RPM](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.12/ablestack-capture-report-1.4.12-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
 
-Windows 10·11과 Windows Server 2022는 이전 배포본에서 실행을 확인했습니다. v1.4.11은 Windows Server 2022에서 두 형식의 보고서 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
+Windows 10·11과 Windows Server 2022는 이전 배포본에서 실행을 확인했습니다. v1.4.12는 Windows Server 2022에서 두 형식의 보고서 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
-v1.4.11은 Rocky Linux 내장 Chromium에서 WebGL2가 초기화되지 않으면 소프트웨어 렌더러를 시도해 Diplo Cockpit 터미널을 열 수 있도록 개선했습니다. Cube·SCVM·CCVM 터미널에는 `java --version` 결과도 추가됩니다. 캡처를 시작하면 콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.11`이 표시됩니다.
+v1.4.12에서는 HCI·VM·Standalone 예제와 IP만 입력한 JSON 설정의 Mold 기본 주소를 Europa 기준인 `https://CCVM-IP:18443/client/`로 맞췄습니다. Linux에서는 실행 장비의 `PRETTY_NAME`을 읽어 ABLESTACK 버전을 제안합니다. 캡처를 시작하면 콘솔의 브라우저 버전 아래에 `ablestack-capture-report v1.4.12`가 표시됩니다.
 
 이 도구는 Microsoft Office 없이 폐쇄망에서 보고서를 생성합니다. Linux는 Rocky Linux 9.8·9.9 컨테이너에서 폐쇄망 설치와 두 형식의 보고서 생성을 확인했습니다. 9.8용 RPM은 설치된 `glibc`와 Python 등 기존 시스템 패키지의 버전을 보존합니다.
 
@@ -42,7 +42,9 @@ v1.4.11은 Rocky Linux 내장 Chromium에서 WebGL2가 초기화되지 않으면
 | **1 Europa** | HTTPS `19090` | HTTPS `18443` | HTTPS `18443` | HTTPS `18081` |
 | **2 Diplo** | HTTPS `9090` | HTTPS `8443` | HTTP `8080` 또는 HTTPS 선택 | HTTPS `8081` |
 
-Windows와 Linux 모두 구성 유형을 고른 직후 ABLESTACK 버전을 고릅니다. 실행할 때마다 현장 설정과 로그인 정보를 입력합니다. 포트 질문에서 Enter를 누르면 기본값을 사용하며, 현장 포트가 다르면 직접 입력합니다. 입력값은 이번 실행에만 사용합니다.
+구성 유형을 고르면 ABLESTACK 버전을 묻습니다. Linux에서는 실행 장비의 `/etc/os-release`에서 `PRETTY_NAME`을 확인합니다. Europa가 감지되면 `[1]`, Diplo가 감지되면 `[2]`가 표시됩니다. Enter로 확정하거나 번호를 입력해 바꿀 수 있습니다. Windows나 버전을 감지할 수 없는 Linux에서는 번호를 직접 입력합니다.
+
+포트 질문에서 Enter를 누르면 선택한 버전의 기본값을 사용합니다. 현장 포트가 다르면 직접 입력하세요. 설정과 로그인 정보는 이번 실행에만 사용합니다.
 
 ## 보고서 예시
 

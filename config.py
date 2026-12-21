@@ -12,7 +12,7 @@ from capture_pages import WALL_DASHBOARDS, expand_pages
 KINDS = {
     "cockpit": ("Cube · 호스트 콘솔", "https", 19090, "/"),
     "glue": ("Glue · 스토리지 대시보드", "https", 18443, "/"),
-    "mold": ("Mold · 클라우드 대시보드", "http", 18080, "/client/"),
+    "mold": ("Mold · 클라우드 대시보드", "https", 18443, "/client/"),
     "wall": ("Wall · 모니터링 대시보드", "https", 18081, "/"),
 }
 FIELDS = {"name", "ip", "port", "url", "login_url", "account", "selectors", "ready_text",
@@ -74,6 +74,12 @@ def host_url(kind, ip, port=None, scheme=None):
     except ValueError:
         raise ValueError("IPv4 또는 IPv6 주소를 확인합니다.") from None
     _, default_scheme, default_port, path = KINDS[kind]
+    # Older Diplo settings may specify just the Mold port. Explicit choices take priority.
+    if kind == "mold":
+        if port == 8080 and scheme is None:
+            scheme = "http"
+        if scheme == "http" and port is None:
+            port = 8080
     if port is None:
         port = default_port
     host = f"[{address}]" if address.version == 6 else str(address)

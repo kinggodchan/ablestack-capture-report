@@ -1,6 +1,6 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.11 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.11)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.12 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.12)
 
 ## Windows EXE 설정과 명령줄
 
@@ -52,9 +52,11 @@ python3 prepare_offline_packages.py --launcher dist/.CaptureReport-launcher.exe 
 
 Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](rocky9.md)을 사용합니다. RPM 설치 후 작업 폴더에서 `/usr/share/ablestack/CaptureReport.sh`를 실행합니다. 필요한 패키지는 내장된 로컬 저장소에서 준비하며, 실행할 때마다 현장 설정을 터미널에서 입력받습니다.
 
+Linux 대화형 설정은 구성 유형을 고른 뒤 실행 장비의 `/etc/os-release`에서 `PRETTY_NAME`을 읽습니다. 대소문자 구분 없이 Europa를 찾으면 `[1]`, Diplo를 찾으면 `[2]`를 제안합니다. Enter를 누르면 제안한 버전이 선택되며, 번호를 입력하면 그 선택이 우선합니다. 파일을 읽을 수 없거나 두 이름이 모두 있거나 모두 없으면 직접 선택합니다. JSON을 지정해 실행할 때는 파일의 설정을 사용합니다.
+
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.11-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.11-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.12-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.12-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -117,16 +119,18 @@ Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 �
 - Rocky Linux RPM의 내장 Chromium에서는 첫 Cockpit 세션에서 WebGL2를 검사합니다. 기본 렌더러로 초기화할 수 없으면 브라우저를 소프트웨어 렌더러로 다시 열고, 성공한 설정을 이후 Cockpit 세션에 적용합니다.
 - Wall의 상세 캡처는 `services.wall`의 주소와 포트에서 종합 대시보드, 호스트 종합현황, 가상머신 종합현황을 엽니다. 호스트 IP와 Cube 포트는 `hosts`에서 가져옵니다. CCVM 지표 주소는 Mold의 호스트 주소를 기본으로 사용하며, 별도 IP가 필요하면 최상위 `ccvm_ip`를 입력합니다. 가상머신 종합현황의 기본 경로는 `/d/fec03xz3etj40e/6aa8fea`이며 그룹과 가상머신 모두 `$__all`로 조회합니다. 현장별 대시보드는 `services.wall.dashboards`의 `overview`, `hosts`, `vms`에 `/d/UID/이름`으로 지정할 수 있습니다.
 
-**기존 JSON에서 IP만 지정했을 때의 기본 주소**
+**JSON에서 IP만 지정했을 때의 기본 주소 (Europa)**
 
 | 대상 | 기본 주소 |
 |---|---|
 | Cube Cockpit | `https://호스트IP:19090/` |
 | Glue | `https://SCVM-IP:18443/` |
-| Mold | `http://CCVM-IP:18080/client/` |
+| Mold | `https://CCVM-IP:18443/client/` |
 | Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
-기존 파일의 기본 주소는 호환성을 위해 위 표를 따릅니다. Mold에 IP를 지정하면서 접속 방식을 바꾸려면 `scheme`에 `http` 또는 `https`를 지정하고, 포트가 다르면 `port`를 입력합니다. 전체 `url`을 직접 지정하는 방식도 사용할 수 있습니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
+HCI·VM·Standalone 예제는 모두 Europa 기준입니다. Diplo에서 JSON을 사용하려면 Mold의 `url`을 `http://CCVM-IP:8080/client/`처럼 지정하거나 `ip`와 함께 `"scheme": "http"`, `"port": 8080`을 입력합니다. IP와 `8080` 포트만 입력하면 HTTP를 사용하며, HTTP를 지정하고 포트를 생략하면 `8080`을 사용합니다. HTTPS를 사용하는 Diplo 현장은 `https`와 해당 포트를 지정하세요. 다른 서비스도 [버전별 기본 포트](../README.md#기본-접속-포트)를 참고해 설정하세요.
+
+사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 
 **호스트별 포트, 화면, 계정이 다른 경우**
 

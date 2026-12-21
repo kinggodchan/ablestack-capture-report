@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.11 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.11) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.12 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.12) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **Word 보고서 `report.docx`**와 **PowerPoint 보고서 `report.pptx`**가 만들어집니다. 보고서를 생성하는 PC에 Word나 PowerPoint를 설치할 필요는 없습니다.
 
@@ -23,11 +23,11 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.11 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.11/CaptureReport.exe)를 받습니다.
+1. [v1.4.12 CaptureReport.exe](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.12/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
-Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.11/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
+Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/mincheol-jeong/ablestack-capture-report/releases/download/v1.4.12/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
 
 ```powershell
 Get-FileHash .\CaptureReport.exe -Algorithm SHA256
@@ -40,7 +40,7 @@ Get-FileHash .\CaptureReport.exe -Algorithm SHA256
 | 화면에서 물어보는 것 | 입력하는 방법 |
 | --- | --- |
 | 구성 유형 | `1` HCI, `2` VM, `3` Standalone 중 현장 종류를 입력합니다. |
-| ABLESTACK 버전 | 구성 유형 바로 다음에 나옵니다. 설치한 ABLESTACK에 맞게 `1` Europa 또는 `2` Diplo를 입력합니다. |
+| ABLESTACK 버전 | 구성 유형을 고른 다음 Windows에서는 현장 버전에 맞춰 `1` Europa 또는 `2` Diplo를 직접 입력합니다. |
 | 폐쇄망에서 실행할까요? | 인터넷에 연결할 수 없는 현장이면 `y`, 인터넷 연결 방식으로 패키지를 준비하려면 `n`을 입력합니다. |
 | Windows 버전 | 보통 `auto`를 선택합니다. Windows 10 호환성 모드를 직접 고를 땐 `10`, Windows 11 모드는 `11`입니다. Windows Server에서는 `auto`로 시작하세요. |
 | 캡처 브라우저 | `3` 자동부터 사용하세요. `1`은 Chrome, `2`는 Edge입니다. 직접 고르면 해당 브라우저가 PC에 설치되어 있어야 합니다. |
@@ -49,7 +49,7 @@ Get-FileHash .\CaptureReport.exe -Algorithm SHA256
 | 신뢰되지 않는 HTTPS 인증서 | 기본값은 `y`입니다. 설치 현장에서 승인한 장비의 인증서를 허용해야 할 때 사용합니다. 인증서를 검사하려면 `n`을 선택하세요. |
 | Cube 공통 계정 | 모든 Cube가 같은 아이디와 비밀번호를 쓰면 `y`, 서버마다 다르면 `n`입니다. `n`을 선택하면 서버별 계정을 입력합니다. |
 | 마스터 호스트 | 서버가 여러 대면 그중 어떤 서버에서 CCVM에 접속하는지 번호로 선택합니다. 모르면 현장 담당자에게 물어보세요. |
-| Mold 접속 방식 | Diplo에서만 나옵니다. Enter를 누르면 HTTP로 접속합니다. HTTPS를 제공하는 장비에서는 `https`를 입력하고 해당 포트를 확인하세요. |
+| Mold 접속 방식 | Europa는 HTTPS를 사용하며 기본 포트는 `18443`입니다. Diplo에서만 접속 방식을 묻습니다. Enter를 누르면 HTTP를 사용하며 기본 포트는 `8080`입니다. HTTPS를 사용하는 현장은 `https`를 입력하고 포트를 확인하세요. |
 | Mold IP와 Wall 포트 | Mold IP에 CCVM 주소를 입력합니다. Wall은 이 IP를 같이 쓰므로 Wall 포트와 로그인 정보만 입력합니다. |
 | Glue IP와 계정 | HCI에서만 나옵니다. 브라우저에서 평소 접속하는 Glue 대시보드 주소의 IP와 로그인 정보를 입력합니다. |
 
@@ -67,7 +67,7 @@ IP 질문에는 `192.0.2.11`처럼 IP만 넣고, 포트 질문에 포트 번호�
 
 입력을 마치면 바로 캡처를 시작합니다. 입력한 설정과 비밀번호는 이번 실행에서만 사용합니다. 처음 실행할 때는 필요한 구성 요소를 준비하는 데 시간이 걸릴 수 있습니다. 캡처가 끝나면 콘솔 마지막에 보고서 경로가 표시됩니다.
 
-실행 중인 프로그램 버전은 콘솔에 표시됩니다. 브라우저 버전 바로 아래에서 `ablestack-capture-report v1.4.11`을 확인할 수 있습니다.
+콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.12`가 표시되는지 확인하세요.
 
 EXE를 넣은 폴더에서 **`output` → 이번 실행 폴더** 순서로 들어갑니다. 문서로 읽고 편집하려면 `report.docx`를 열고, 슬라이드로 보려면 `report.pptx`를 엽니다.
 
