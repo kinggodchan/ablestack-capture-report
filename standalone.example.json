@@ -1,6 +1,7 @@
 {
   "project": "현장명 입력",
   "deployment_type": "standalone",
+  "ablestack_version": "Europa",
   "capture_details": true,
   "master_host": "Cube 01",
   "timeout_seconds": 45,

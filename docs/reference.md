@@ -1,14 +1,14 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.13 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.13)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.14 릴리스 노트](https://github.com/mincheol-jeong/ablestack-capture-report/releases/tag/v1.4.14)
 
 ## Windows EXE 설정과 명령줄
 
 지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
-관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. 더블클릭할 때마다 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 고른 직후 `1` Europa 또는 `2` Diplo를 선택합니다. 이어서 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
+관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. 더블클릭할 때마다 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 고른 직후 `1` Europa 또는 `2` Diplo를 선택합니다. 이어서 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 서비스 계정을 입력합니다. Europa의 Mold는 HTTPS `18443`으로 고정되며 Diplo에서는 접속 방식과 포트도 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
-포트에서 Enter를 누르면 [선택한 ABLESTACK 버전의 기본 포트](../README.md#기본-접속-포트)를 사용합니다. 현장 포트가 다르면 직접 입력합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
+포트 입력란에서 Enter를 누르면 [선택한 ABLESTACK 버전의 기본 포트](../README.md#기본-접속-포트)를 사용합니다. 현장 포트가 다르면 직접 입력합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
 
 새 현장 설정에서 신뢰되지 않는 HTTPS 인증서 허용의 기본값은 `y`입니다. 인증서 검증을 적용하려면 `n`을 입력합니다.
 
@@ -56,7 +56,7 @@ Linux 대화형 설정은 구성 유형을 고른 뒤 실행 장비의 `/etc/os-
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.13-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.13-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.14-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.14-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -95,13 +95,13 @@ Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 �
 |---|---|
 | `project` | 표지의 `<작업명> 구축 완료 보고서`에 들어갈 작업명입니다. |
 | `operator` | 표지에 표시할 작업자입니다. 명령줄의 `--operator`로 이번 보고서의 작업자를 지정할 수 있습니다. |
-| `ablestack_version` | 선택 항목입니다. `Europa` 또는 `Diplo`를 입력하면 이전 Mold 주소를 보정할 때 이 값을 우선합니다. |
+| `ablestack_version` | `Europa`를 선택하면 Mold 로그인과 캡처에 HTTPS `18443`을 사용합니다. `Diplo`에서는 접속 방식과 포트를 지정할 수 있습니다. |
 | `deployment_type` | `hci`, `vm`, `standalone` 중 하나입니다. |
 | `network_mode` | Windows EXE의 패키지 준비 방식입니다. `offline`은 폐쇄망, `online`은 인터넷 연결입니다. |
 | `windows_version` | Windows EXE의 브라우저 호환성 모드입니다. 문자열 `"auto"`, `"10"`, `"11"` 중 하나입니다. |
 | `accounts` | 계정 이름마다 `username`과 비밀번호를 제공할 환경 변수 이름인 `password_env`를 지정합니다. |
 | `hosts` | 호스트마다 항목을 하나씩 추가합니다. 각 항목의 `name`은 보고서에 표시합니다. |
-| `ip` 또는 `url` | IP만 입력하면 표 아래 기본 주소를 사용합니다. `url`을 입력하면 해당 주소를 우선 사용합니다. 아래의 Europa 이전 기본 주소 보정 조건도 확인하세요. |
+| `ip` 또는 `url` | IP만 입력하면 표 아래 기본 주소를 사용합니다. `url`을 입력하면 해당 주소를 우선 사용합니다. Europa의 Mold는 입력한 주소의 호스트와 경로를 유지하고 접속 방식과 포트를 HTTPS `18443`으로 고정합니다. |
 | `port` | 1~65535 사이의 정수입니다. 생략하면 서비스 기본 포트를 사용합니다. 전체 `url`을 쓰는 경우에는 URL 안에서 포트를 지정합니다. |
 | `ccvm_ip` | 생략하면 Mold의 주소를 CCVM 주소로 사용합니다. `services.wall`에 주소를 생략하면 이 CCVM 주소와 Wall 포트로 접속합니다. |
 | `account` | 사용할 `accounts` 키입니다. 생략하면 종류별로 `cockpit`, `glue`, `mold`, `wall`을 사용합니다. |
@@ -111,12 +111,9 @@ Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 �
 
 ### Europa Mold 주소 보정
 
-일부 이전 Cockpit 보고서 양식과 설정 예제에는 Mold 주소가 `http://CCVM-IP:18080/client/`로 남아 있습니다. v1.4.13은 다음 두 조건을 모두 만족할 때 실행 중에만 주소를 `https://CCVM-IP:18443/client/`로 바꿉니다.
+설정 파일의 최상위에 `"ablestack_version": "Europa"`가 있으면 Mold의 접속 방식과 포트를 HTTPS `18443`으로 고정합니다. 예를 들어 `http://192.0.2.30:18080/client/`로 입력해도 `https://192.0.2.30:18443/client/`로 접속합니다. 같은 호스트의 로그인 주소와 모든 Mold 캡처 주소에 적용합니다. Cube·Glue·Wall의 포트 설정은 유지합니다. 설정 파일이나 Cockpit 양식의 값은 변경하지 않습니다.
 
-1. `ablestack_version`이 `Europa`이거나, 버전 값이 없고 Cube가 한 대 이상 있으며 모든 Cube의 포트가 `19090`입니다.
-2. Mold가 이전 기본 HTTP 주소이거나, IP와 포트 `18080`을 지정하고 접속 방식을 생략했습니다. 기본 경로는 `/client/`이며 쿼리나 해시가 없어야 합니다.
-
-같은 주소의 로그인 경로도 함께 변경합니다. 원본 JSON과 Cockpit 입력 화면은 그대로 유지됩니다. Cube에 다른 포트를 쓰거나 호스트를 생략한 환경은 JSON 최상위에 `"ablestack_version": "Europa"`를 지정하거나 정확한 HTTPS 주소를 입력하세요. Diplo가 포트 `19090`을 사용하는 경우에는 `"ablestack_version": "Diplo"`를 명시하세요. 직접 지정한 HTTPS 포트와 다른 사용자 지정 경로는 보존됩니다. 실행 전에 `--check`로 실제 접속할 주소를 확인할 수 있습니다.
+`ablestack_version` 항목이 없는 예전 설정 파일에는 기존 호환 규칙을 적용합니다. Cube가 한 대 이상이고 모두 포트 `19090`을 쓰며, Mold에 기존 HTTP `18080/client/` 주소 또는 접속 방식 없이 IP와 포트 `18080`만 지정한 경우 HTTPS `18443`으로 보정합니다. 그 밖의 사용자 지정 주소는 유지합니다. 실행 전 `--check`로 접속 주소를 확인하세요.
 
 ### 설치 상세 캡처
 
@@ -141,7 +138,7 @@ Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 �
 | Mold | `https://CCVM-IP:18443/client/` |
 | Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
-HCI·VM·Standalone 예제는 모두 Europa 기준입니다. Diplo에서 JSON을 사용하려면 Mold의 `url`을 `http://CCVM-IP:8080/client/`처럼 지정하거나 `ip`와 함께 `"scheme": "http"`, `"port": 8080`을 입력합니다. IP와 `8080` 포트만 입력하면 HTTP를 사용하며, HTTP를 지정하고 포트를 생략하면 `8080`을 사용합니다. HTTPS를 사용하는 Diplo 현장은 `https`와 해당 포트를 지정하세요. 다른 서비스도 [버전별 기본 포트](../README.md#기본-접속-포트)를 참고해 설정하세요.
+HCI·VM·Standalone 예제는 모두 Europa 기준입니다. Diplo에서는 먼저 `"ablestack_version": "Diplo"`로 바꾸세요. Mold의 `url`을 `http://CCVM-IP:8080/client/`처럼 지정하거나 `ip`와 함께 `"scheme": "http"`, `"port": 8080`을 입력합니다. IP와 `8080` 포트만 입력하면 HTTP를 사용하며, HTTP를 지정하고 포트를 생략하면 `8080`을 사용합니다. HTTPS를 사용하는 Diplo 현장은 `https`와 해당 포트를 지정하세요. 다른 서비스도 [버전별 기본 포트](../README.md#기본-접속-포트)를 참고해 설정하세요.
 
 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 

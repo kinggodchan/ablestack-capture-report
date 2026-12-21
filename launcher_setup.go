@@ -178,7 +178,12 @@ func (w *siteSetup) collect(options executionOptions, operator string) siteConfi
 				return strings.EqualFold(value, "http") || strings.EqualFold(value, "https")
 			})
 	}
-	mold := w.target("Mold", moldPort, allowUntrusted)
+	mold := siteTarget{Name: "Mold", IP: w.ip("Mold"), Port: moldPort, AllowUntrustedTLS: allowUntrusted}
+	if version == "2" {
+		mold.Port = w.port("Mold", moldPort)
+	} else if w.err == nil {
+		fmt.Printf(consoleText("Mold 접속 방식은 HTTPS, 포트는 %d로 고정됩니다.\n", "Mold uses HTTPS on fixed port %d.\n"), moldPort)
+	}
 	mold.Account, mold.Scheme = "mold", strings.ToLower(moldScheme)
 	config.Services["mold"], config.Accounts["mold"] = mold, w.account("Mold")
 	config.Services["wall"] = siteTarget{
@@ -269,15 +274,21 @@ func (w *siteSetup) port(name string, defaultPort int) int {
 	return w.number(name+consoleText(" 포트", " port"), strconv.Itoa(defaultPort), 1, 65535)
 }
 
-func (w *siteSetup) target(name string, defaultPort int, allowUntrusted bool) siteTarget {
+func (w *siteSetup) ip(name string) string {
 	address := w.ask(name+" IP", "", consoleText("IPv4 또는 IPv6 주소를 입력하세요.", "Enter an IPv4 or IPv6 address."), func(value string) bool {
 		ip, err := netip.ParseAddr(value)
 		return err == nil && ip.Zone() == ""
 	})
-	target := siteTarget{Name: name, AllowUntrustedTLS: allowUntrusted}
+	if w.err != nil {
+		return ""
+	}
+	ip, _ := netip.ParseAddr(address)
+	return ip.String()
+}
+
+func (w *siteSetup) target(name string, defaultPort int, allowUntrusted bool) siteTarget {
+	target := siteTarget{Name: name, IP: w.ip(name), AllowUntrustedTLS: allowUntrusted}
 	if w.err == nil {
-		ip, _ := netip.ParseAddr(address)
-		target.IP = ip.String()
 		target.Port = w.port(name, defaultPort)
 	}
 	return target

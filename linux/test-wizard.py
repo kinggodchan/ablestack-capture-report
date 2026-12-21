@@ -120,12 +120,15 @@ def run_test():
         ])
         if not europa:
             responses.append(("Mold protocol (http / https) [http]", ""))
+        responses.append(("Mold IP", "127.0.0.1"))
+        if not europa:
+            responses.append((f"Mold port [{mold}]", ""))
         responses.extend([
-            ("Mold IP", "127.0.0.1"), (f"Mold port [{mold}]", ""),
             ("Mold username", "mold"), ("Mold password (hidden)", password),
             (f"Wall port [{wall}]", ""), ("Wall username", "wall"), ("Wall password (hidden)", password),
         ])
         logs = run_wizard(folder, responses, 1)
+        assert ("Mold port [" in logs) == (not europa)
         assert password not in logs
         verify_no_setup_files(folder, {"site.json", "output"})
         assert config_path.read_bytes() == original

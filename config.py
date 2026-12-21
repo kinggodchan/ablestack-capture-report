@@ -113,20 +113,25 @@ def verification_evidence(path, items):
 
 
 def europa_mold_endpoint(url, login, item, version, targets):
-    """Normalize the old Cockpit report preset without rewriting site files."""
+    """Enforce the selected Europa origin, keeping legacy unversioned presets compatible."""
     parts = urlsplit(url)
-    if parts.port != 18080 or parts.path.rstrip("/") != "/client" or parts.query or parts.fragment:
+    if version == "diplo":
         return url, login
-    if parts.scheme == "https" and ("url" in item or "scheme" in item):
-        return url, login
-    cube_ports = {origin(t["url"])[2] for t in targets if t["kind"] == "cockpit"}
-    if version == "diplo" or (not version and cube_ports != {19090}):
-        return url, login
-    # Only update a matching login origin. Never forward credentials to another host.
-    new_netloc = parts.netloc.rsplit(":", 1)[0] + ":18443"
-    if origin(login)[1:] == origin(url)[1:]:
-        login = urlsplit(login)._replace(scheme="https", netloc=new_netloc).geturl()
-    return parts._replace(scheme="https", netloc=new_netloc, path="/client/").geturl(), login
+    if not version:
+        # With no version, recognize only the original Europa Cockpit preset.
+        if parts.port != 18080 or parts.path.rstrip("/") != "/client" or parts.query or parts.fragment:
+            return url, login
+        if parts.scheme == "https" and ("url" in item or "scheme" in item):
+            return url, login
+        if {origin(t["url"])[2] for t in targets if t["kind"] == "cockpit"} != {19090}:
+            return url, login
+        parts = parts._replace(path="/client/")
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    _, scheme, port, _ = KINDS["mold"]
+    netloc = f"{host}:{port}"
+    if urlsplit(login).hostname == parts.hostname and (version or origin(login)[2] == parts.port):
+        login = urlsplit(login)._replace(scheme=scheme, netloc=netloc).geturl()
+    return parts._replace(scheme=scheme, netloc=netloc).geturl(), login
 
 
 def load(path):
