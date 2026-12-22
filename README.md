@@ -4,15 +4,15 @@ ABLESTACK 관리 화면에 접속해 필요한 화면을 찍고 **PowerPoint 보
 
 ## 최신 배포 파일
 
-**v1.4.4**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.4 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.4)** · [전체 버전별 변경 사항](https://github.com/kinggodchan/ablestack-capture-report/releases)
+**v1.4.5**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.5 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.5)** · [전체 버전별 변경 사항](https://github.com/kinggodchan/ablestack-capture-report/releases)
 
-v1.4.4부터 보안 설정으로 Mold를 HTTPS로 바꾼 현장도 지원합니다. 설정 화면에서 Mold IP를 입력한 뒤 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하세요. v1.4.3부터 Mold의 **이미지 > ISO** 목록을 템플릿 다음에 캡처합니다.
+v1.4.5부터 보고서가 **구축결과서 형식**(표지, 기본 개요, 일정계획, 아키텍처 구성도, 구성 계획(HW·NW·IP), 설치 현황(SW))으로 만들어집니다. [보고서 구성](#보고서-예시) v1.4.4부터 보안 설정으로 Mold를 HTTPS로 바꾼 현장도 지원합니다. 설정 화면에서 Mold IP를 입력한 뒤 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하세요. v1.4.3부터 Mold의 **이미지 > ISO** 목록을 템플릿 다음에 캡처합니다.
 
 | 실행 환경 | 다운로드 | 설치·실행 가이드 |
 | --- | --- | --- |
-| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.4/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
-| Rocky Linux 9.8 기반 (x86_64) | [`1.4.4-1.el9_8` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.4/ablestack-capture-report-1.4.4-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
-| Rocky Linux 9.9 기반 (x86_64) | [`1.4.4-1.el9_9` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.4/ablestack-capture-report-1.4.4-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.5/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
+| Rocky Linux 9.8 기반 (x86_64) | [`1.4.5-1.el9_8` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.5/ablestack-capture-report-1.4.5-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Rocky Linux 9.9 기반 (x86_64) | [`1.4.5-1.el9_9` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.5/ablestack-capture-report-1.4.5-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
 
 Windows 10·11 및 Windows Server 2022에서 실행을 확인했고, v1.4.2 EXE의 폐쇄망 PPTX 생성은 Windows Server 2022에서 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
@@ -45,11 +45,11 @@ Windows와 Linux 모두 포트 질문에서 Enter를 누르면 기본값을 사�
 
 ## 보고서 예시
 
-v1.4.2부터 보고서 서식은 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. 화면별 확인 항목, 대상 주소, 기록 시각은 오른쪽 **작업 상세 정보**에 표시됩니다. 캡처 원본은 `screenshots`, 대상별 결과는 `results.json`에서 확인할 수 있습니다.
+보고서는 구축결과서 형식으로 만들어집니다. 표지 다음에 **1. 기본 개요, 2. 일정계획, 3. 아키텍처 구성도, 4. 구성 계획(HW), 5. 구성 계획(NW), 6. 구성 계획(IP)**이 오고, 7번부터 캡처 화면이 `N. 설치 현황(SW) - 1번 호스트 개요`, `Mold(클라우드센터) 대시보드` 같은 제목으로 이어집니다.
 
-![Mold 캡처 화면과 오른쪽 작업 상세 정보가 있는 보고서 예시](docs/images/report-example.png)
-
-*테스트용 화면으로 생성한 보고서입니다.*
+- IP 구성 계획에는 설정한 호스트, Glue, Mold, Wall 주소가 자동으로 들어갑니다. IPMI, Subnet, Gateway와 HW 사양, 일정, 구성도는 작업자가 PowerPoint에서 채웁니다.
+- 기본 개요의 일정, 장소, 작업자는 `site.json`의 `overview`에 적어 두면 자동으로 들어갑니다. 비워 두면 빨간 `(작성 필요)`로 표시됩니다. [설정 방법](docs/reference.md)
+- 캡처 화면 아래에는 확인 항목, 대상 주소, 기록 시각이 작게 표시됩니다. 캡처 원본은 `screenshots`, 대상별 결과는 `results.json`에서 확인할 수 있습니다.
 
 ## 어떤 화면이 들어가나요?
 

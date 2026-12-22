@@ -1,5 +1,10 @@
 {
   "project": "현장명 입력",
+  "overview": {
+    "schedule": "2026년 10월 1일(목) ~ 10월 22일(목)",
+    "location": "설치 장소 입력",
+    "workers": ["제조사 : 작업자 이름", "파트너사 : 작업자 이름"]
+  },
   "deployment_type": "hci",
   "capture_details": true,
   "master_host": "Cube 01",

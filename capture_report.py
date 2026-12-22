@@ -169,7 +169,7 @@ def main(argv=None, browser_factory=local_driver):
     parser.add_argument("--out", type=Path, default=Path("output"), help=console_text("결과 디렉터리", "Results directory"))
     parser.add_argument("--operator", help=console_text("이번 보고서의 작업자", "Operator for this report"))
     args = parser.parse_args(argv)
-    project, mode, accounts, targets, timeout, evidence, operator = load(args.config)
+    project, mode, accounts, targets, timeout, evidence, operator, overview = load(args.config)
     if args.operator is not None:
         operator = string(args.operator, console_text("작업자 이름", "operator name"), 50)
     print(console_text(f"{project} / {mode} / 캡처 대상 {len(targets)}개",
@@ -202,7 +202,7 @@ def main(argv=None, browser_factory=local_driver):
     if evidence_rows:
         result["verification_evidence"] = evidence_rows
     (folder / "results.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    result_file = write_report(folder, project, operator, rows, stamp, evidence_rows)
+    result_file = write_report(folder, project, operator, rows, stamp, evidence_rows, mode, overview)
     print(result_file.resolve())
     return int(any(r["status"] != "success" for r in rows))
 

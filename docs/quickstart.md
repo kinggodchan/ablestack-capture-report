@@ -1,6 +1,6 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.4 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.4) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.5 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.5) · [운영·개발 참고서](reference.md)
 
 `CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **`report.pptx`** 파일이 만들어집니다. PPTX는 PowerPoint로 열 수 있는 보고서입니다.
 
@@ -23,7 +23,7 @@ IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.4 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.4/CaptureReport.exe)를 받습니다.
+1. [v1.4.5 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.5/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
@@ -76,11 +76,11 @@ ABLESTACK-Report/
 
 | 파일이나 폴더 | 열어 보면 |
 | --- | --- |
-| `report.pptx` | 표지와 화면별 슬라이드가 있습니다. 확인 항목, 대상 주소, 기록 시각은 오른쪽 작업 상세 정보에 표시되며, 실패한 화면에는 이유가 표시됩니다. |
+| `report.pptx` | 구축결과서 형식입니다. 표지, 기본 개요, 일정계획, 구성 계획 다음에 화면별 `설치 현황(SW)` 슬라이드가 있으며, 실패한 화면에는 이유가 표시됩니다. |
 | `screenshots` | 성공한 캡처의 원본 PNG가 있습니다. `Cube#1-개요.png`처럼 이름으로 화면을 찾습니다. |
 | `results.json` | 각 화면의 캡처 결과와 기록 시간이 들어 있습니다. 메모장으로 열 수 있습니다. |
 
-v1.4.2부터 보고서 서식은 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
+빨간 `(작성 필요)` 칸과 일정·HW 사양·구성도는 PowerPoint에서 직접 채우세요. [보고서 구성](../README.md#보고서-예시)
 
 ### 기능 테스트 결과 직접 작성하기
 

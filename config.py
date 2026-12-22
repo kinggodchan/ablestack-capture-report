@@ -106,6 +106,18 @@ def verification_evidence(path, items):
     return entries
 
 
+def site_overview(data):
+    item = data.get("overview", {})
+    require(isinstance(item, dict) and set(item) <= {"schedule", "location", "workers"},
+            "overview의 schedule, location, workers 키를 확인합니다.")
+    result = {key: string(item[key], f"overview.{key}", 100) for key in ("schedule", "location") if key in item}
+    if "workers" in item:
+        workers = item["workers"]
+        require(isinstance(workers, list) and len(workers) <= 6, "overview.workers는 6개 이하의 문자열 배열입니다.")
+        result["workers"] = [string(worker, "overview.workers 항목", 100) for worker in workers]
+    return result
+
+
 def load(path):
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     require(isinstance(data, dict), "최상위 JSON 객체를 확인합니다.")
@@ -115,6 +127,7 @@ def load(path):
     require(type(details) is bool, "capture_details는 true 또는 false입니다.")
     project = string(data.get("project"), "project", 50)
     operator = string(data["operator"], "operator", 50) if "operator" in data else ""
+    overview = site_overview(data)
     accounts = data.get("accounts")
     require(isinstance(accounts, dict), "accounts 객체가 필요합니다.")
     for name, a in accounts.items():
@@ -199,4 +212,4 @@ def load(path):
         require(not host_names or (master is not None and host_names.count(master) == 1),
                 "master_host에 CCVM으로 접속할 호스트의 고유한 name을 입력합니다.")
         targets = list(expand_pages(targets, mode, master, ccvm_ip))
-    return project, mode.upper(), accounts, targets, timeout, evidence, operator
+    return project, mode.upper(), accounts, targets, timeout, evidence, operator, overview

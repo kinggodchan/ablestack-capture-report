@@ -21,6 +21,8 @@ import zlib
 NAMES = {"cube1": "Cube 01", "cube2": "Cube 02", "cube3": "Cube 03",
          "glue": "Glue", "mold": "Mold", "wall": "Wall"}
 TEST_HEADER = "ABLESTACK 구성 정보 및 기능 테스트"
+FRONT_SLIDES = 7
+FRONT_TITLES = ("1. 기본 개요", "2. 일정계획", "3. 아키텍처 구성도", "4. 구성 계획(HW)", "5. 구성 계획(NW)", "6. 구성 계획(IP)")
 MARKERS = {
     "cockpit": '<p id="system_information_os_text">운영체제 상태 표시 완료</p>',
     "glue": '<div id="test-glue">스토리지 상태 표시 완료</div>',
@@ -188,7 +190,7 @@ def verify_run(folder, expected, secret_values, with_evidence):
         check(deck.testzip() is None, "PPTX 압축 검사 실패")
         slides = [name for name in deck.namelist() if re.fullmatch(r"ppt/slides/slide[0-9]+.xml", name)]
         media = [name for name in deck.namelist() if re.fullmatch(r"ppt/media/capture[0-9]+.png", name)]
-        check(len(slides) == len(rows) + 1 + with_evidence, "PPTX 장수 불일치")
+        check(len(slides) == len(rows) + FRONT_SLIDES + with_evidence, "PPTX 장수 불일치")
         check(len(media) == good + with_evidence, "PPTX 내 이미지 수 불일치")
         for name in deck.namelist():
             if name.endswith((".xml", ".rels")):
@@ -199,28 +201,34 @@ def verify_run(folder, expected, secret_values, with_evidence):
             copy = "\n".join(t.text or "" for t in slide.findall(".//a:t", ns))
             check(not any(text in copy for text in ("16. 구성 완료", "자동 캡처", "캡처 성공", "서비스 상태 담당자 확인", "{{")),
                   "보고서에 이전 문구 또는 자리표시자가 남음")
-            check(TEST_HEADER in copy.splitlines(), "보고서 공통 머리글 누락")
             check("작업 결과" not in copy.splitlines() and not re.search(r"^그림 \d+\.", copy, re.MULTILINE),
                   "PPTX 하단에 그림 캡션 또는 작업 결과가 남음")
             if index == 1:
-                check(all(text in copy for text in ("ABLESTACK", data["project"] + " 구축 완료 보고서",
+                check(all(text in copy for text in ("ABLESTACK", data["project"] + " 구축결과서",
                                                     "작업자", data.get("operator", "미기재"))),
                       "보고서 표지 정보 누락")
-            elif index <= len(rows) + 1:
-                row = rows[index - 2]
-                check(all(text in copy for text in (row["name"].replace(" · ", " "), row["endpoint"], row["time"], "확인 항목")),
-                      "상세 제목, 메타데이터 또는 확인 항목 누락")
+                continue
+            check(copy.startswith(f"{index - 1}. "), "결과서 목차 번호 누락")
+            if index <= FRONT_SLIDES:
+                check(any(text in copy for text in FRONT_TITLES), "결과서 앞부분 구성 누락")
+                continue
+            if index <= len(rows) + FRONT_SLIDES:
+                row = rows[index - FRONT_SLIDES - 1]
+                check(all(text in copy for text in ("설치 현황(SW)", row["endpoint"], row["time"], "확인 항목")),
+                      "설치 현황 제목, 메타데이터 또는 확인 항목 누락")
                 if row["status"] == "failed":
                     check(row["reason"] in copy, "PPTX에 실패 사유 누락")
                     continue
             else:
                 row = data["verification_evidence"][0]
                 check(all(text in copy for text in (row["category"], "현장 기록", row["note"])), "추가 증빙 문구 누락")
-            if index > 1:
+            if index > FRONT_SLIDES:
                 original = (folder / row["png"]).read_bytes()
                 check(deck.read(f"ppt/media/capture{index}.png") == original, "PPTX에 원본 PNG 누락")
                 width, height = struct.unpack(">II", original[16:24])
-                size = slide.find(".//p:pic/p:spPr/a:xfrm/a:ext", ns)
+                capture = next(pic for pic in slide.iterfind(".//p:pic", ns)
+                               if pic.find("p:nvPicPr/p:cNvPr", ns).get("name") == "Capture")
+                size = capture.find("p:spPr/a:xfrm/a:ext", ns)
                 check(abs(int(size.attrib["cx"]) / int(size.attrib["cy"]) - width / height) < 0.0001,
                       "PPTX 이미지 비율 불일치")
 

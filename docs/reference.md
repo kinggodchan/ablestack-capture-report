@@ -1,6 +1,6 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.4 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.4)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.5 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.5)
 
 ## Windows EXE 설정과 명령줄
 
@@ -53,7 +53,7 @@ Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](roc
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.4-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.4-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.5-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.5-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
@@ -90,6 +90,7 @@ VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니
 |---|---|
 | `project` | 표지의 `<작업명> 구축 완료 보고서`에 들어갈 작업명입니다. |
 | `operator` | 표지에 표시할 작업자입니다. 명령줄의 `--operator`로 이번 보고서의 작업자를 지정할 수 있습니다. |
+| `overview` | 선택 항목. 결과서 **1. 기본 개요**에 넣을 `schedule`(일정), `location`(장소), `workers`(작업자 문자열 배열, 6개 이하)입니다. `workers`가 없으면 `operator`를 사용합니다. |
 | `deployment_type` | `hci`, `vm`, `standalone` 중 하나입니다. |
 | `network_mode` | Windows EXE의 패키지 준비 방식입니다. `offline`은 폐쇄망, `online`은 인터넷 연결입니다. |
 | `windows_version` | Windows EXE의 브라우저 호환성 모드입니다. 문자열 `"auto"`, `"10"`, `"11"` 중 하나입니다. |
@@ -191,7 +192,7 @@ python3 capture_report.py site.json --out ./output
 | 출력물 | 내용 |
 |---|---|
 | `output/<실행번호>/screenshots/*.png` | 캡처에 성공한 원본 화면입니다. 파일명 예시는 `Cube#1-개요.png`, `Glue-물리디스크.png`, `Mold-요약.png`입니다. |
-| `output/<실행번호>/report.pptx` | 표지에는 작업명·작업자·작성일이 들어갑니다. 상세 슬라이드는 캡처 화면과 오른쪽 작업 상세 정보를 표시하며, 실패한 화면에는 실패 사유가 표시됩니다. |
+| `output/<실행번호>/report.pptx` | 구축결과서 형식입니다. 표지, 기본 개요, 일정계획, 아키텍처 구성도, 구성 계획(HW·NW·IP) 다음에 `설치 현황(SW)` 캡처 슬라이드가 이어지며, 실패한 화면에는 실패 사유가 표시됩니다. |
 | `output/<실행번호>/results.json` | 대상별 성공 여부, 시각, PNG 상대 경로 또는 실패 사유를 기록합니다. |
 | `output/<실행번호>/evidence/*.png` | `verification_evidence`에 등록한 현장 증빙 PNG의 사본입니다. |
 
