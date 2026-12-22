@@ -24,6 +24,9 @@ TODO = "(작성 필요)"
 LAYOUT = "/ppt/slideLayouts/slideLayout6.xml"
 COVER, LOGO_WHITE, LOGO = "/ppt/media/cover.jpeg", "/ppt/media/logo-white.png", "/ppt/media/logo.png"
 
+DEVICE_LABELS = {"cockpit": "Cube", "glue": "Glue", "mold": "Mold", "wall": "Wall"}
+INVENTORY_TITLE = "구축 구성 및 캡처 항목"
+INVENTORY_COLUMNS = ("구성 요소", "장비명", "IP", "포트", "캡처 항목")
 SUBJECTS = {"mold": "Mold(클라우드센터)", "glue": "Glue(스토리지센터)", "wall": "Wall"}
 COCKPIT_SCREENS = {"ABLESTACK": "ABLESTACK 메뉴"}
 MODE_NAMES = {"STANDALONE": "StandAlone", "HCI": "HCI", "VM": "VM"}
@@ -35,6 +38,8 @@ SCREEN_DETAILS = {
         "저장소": "디스크, 마운트 지점, 사용량",
         "네트워킹": "인터페이스, IP 주소, 연결 상태",
         "ABLESTACK": "가상 어플라이언스, 클러스터 상태",
+        "ABLESTACK 클러스터 요약": "제품 유형, Cube와 Mold 버전, 라이선스 및 클러스터 상태",
+        "ABLESTACK 상태 카드": "스토리지 사용량, 호스트 노드 구성, 관리 가상머신의 실행 상태",
     },
     "glue": {
         "대시보드": "클러스터 상태, 용량 및 사용량",
@@ -69,8 +74,14 @@ SCREEN_DETAILS = {
         "가상머신 종합현황": "가상머신별 CPU, 메모리 및 운영 추이",
     },
 }
-TERMINAL_SCREENS = {"터미널", "SCVM 터미널", "CCVM 터미널"}
-TERMINAL_DETAIL = "실행 중인 커널 버전, CloudStack 패키지, CA 인증서 패키지"
+TERMINAL_TOPICS = {"터미널": "Cube", "SCVM 터미널": "SCVM", "CCVM 터미널": "CCVM"}
+TERMINAL_DETAIL = "실행 중인 커널 버전, CloudStack 패키지, CA 인증서 패키지, Java 버전"
+SERVICE_NOTES = {
+    "cockpit": ("Cube / 호스트 관리", "호스트 화면에 표시된 운영체제 정보와 구성 상태를 확인합니다."),
+    "glue": ("Glue / 스토리지 관리", "클러스터와 스토리지의 구성 및 상태를 확인합니다."),
+    "mold": ("Mold / 클라우드 관리", "등록된 클라우드 자원과 운영 상태를 확인합니다."),
+    "wall": ("Wall / 모니터링", "대시보드에 표시되는 자원 지표와 변화 추이를 확인합니다."),
+}
 SCHEDULE = (
     ("사전 미팅", (("구축 환경 실사\n- 설치 환경 확인", ""),
                 ("장비 구성 확인(서버, 스토리지)", "하드웨어 스펙 확인\n스토리지 구성 확인"),
@@ -241,7 +252,7 @@ class Slide:
                 f'{"".join(links)}</Relationships>').encode("utf-8")
 
 
-def page(number, title):
+def page_slide(number, title):
     # 모든 본문 슬라이드는 제목, 회색 구분선, 하단 로고와 쪽 번호를 같은 위치에 둡니다.
     slide = Slide()
     slide.box("Title", u(8), u(6), u(312), u(17), para(run(title, fitted(title, u(312), 2400, 1500), True)),
@@ -286,7 +297,7 @@ def cover(project, mode, operator, date):
 
 
 def overview_slide(mode, operator, overview):
-    slide = page(2, "1. 기본 개요")
+    slide = page_slide(2, "1. 기본 개요")
     item_margin, bullet_margin = u(14), u(24)
 
     def item(number, label, value=None):
@@ -313,7 +324,7 @@ def overview_slide(mode, operator, overview):
 
 
 def schedule_slide():
-    slide = page(3, "2. 일정계획")
+    slide = page_slide(3, "2. 일정계획")
     rows = [["구분", "내용", "사전", "1차", "2차", "3차", "설명"]]
     heights = [u(10)]
     for group, tasks in SCHEDULE:
@@ -327,14 +338,14 @@ def schedule_slide():
 
 
 def drawing_slide(number, title, text):
-    slide = page(number, title)
+    slide = page_slide(number, title)
     slide.box("Drawing area", u(16), u(34), u(296), u(160), para(run(text, 1400, color=GRAY), align="ctr", size=1400),
               line=12700, line_color=GRAY, dash="dash", anchor="ctr")
     return slide
 
 
 def hardware_slide(host_count):
-    slide = page(5, "4. 구성 계획(HW)")
+    slide = page_slide(5, "4. 구성 계획(HW)")
     rows = [["품목", "장비명", "사양", "수량", "제공자", "비고"],
             ["SWITCH", "", "", "", "", ""],
             ["서버", "", {"text": SERVER_SPEC, "align": "l"}, str(host_count) if host_count else "", "",
@@ -345,7 +356,7 @@ def hardware_slide(host_count):
 
 
 def address_slide(hosts, services):
-    slide = page(7, "6. 구성 계획(IP)")
+    slide = page_slide(7, "6. 구성 계획(IP)")
     rows = [["구분", "용도", "수량", "IP", "Subnet", "Gateway", "비고"]]
     heights = [u(10)]
 
@@ -369,6 +380,34 @@ def address_slide(hosts, services):
     return slide
 
 
+def inventory_slides(first_number, devices):
+    # 장비가 많으면 표를 여러 장으로 나눕니다. Cube 행은 같은 장 안에서 구성 요소 칸을 병합합니다.
+    pages, page, height = [], [], 0
+    for device in devices:
+        lines = max(1, sum(1 if east_asian_width(c) in {"F", "W"} else 0.55 for c in device[4]) / 38)
+        row_height = 12 + 5 * int(lines)
+        if page and height + row_height > 150:
+            pages.append(page)
+            page, height = [], 0
+        page.append((device, row_height))
+        height += row_height
+    pages.append(page)
+    for index, page in enumerate(pages):
+        number = first_number + index
+        slide = page_slide(number, f"{number - 1}. {INVENTORY_TITLE}")
+        rows, heights = [list(INVENTORY_COLUMNS)], [u(10)]
+        previous = None
+        for device, row_height in page:
+            label = device[0]
+            first = label if label != "Cube" or previous != "Cube" else None
+            rows.append([first, device[1], device[2], device[3], {"text": device[4], "align": "l"}])
+            heights.append(u(row_height))
+            previous = label
+        slide.table("Inventory", u(10), u(33), [u(w) for w in (34, 60, 52, 26, 136)], heights, rows)
+        note(slide, "설정한 장비와 접속 포트, 보고서에 첨부된 캡처 화면입니다.")
+        yield slide
+
+
 def capture_title(row, host_numbers):
     kind, screen = row.get("kind"), row.get("screen")
     if kind == "cockpit":
@@ -379,11 +418,18 @@ def capture_title(row, host_numbers):
     return f"{SUBJECTS.get(kind, row.get('service', '구성 화면'))} {rest.replace(' · ', ' ')}"
 
 
+def screen_notes(kind, screen):
+    """화면별 (주제, 목적, 확인 항목)입니다. Word 보고서도 같은 설명을 씁니다."""
+    terminal = TERMINAL_TOPICS.get(screen) if kind == "cockpit" else None
+    if terminal:
+        return (f"{terminal} / 패키지 확인", f"{terminal} 터미널에서 시스템 환경과 패키지 설치 내역을 확인합니다.",
+                TERMINAL_DETAIL)
+    topic, summary = SERVICE_NOTES.get(kind, ("구성 화면", "구성과 운영 상태를 확인합니다."))
+    return topic, summary, SCREEN_DETAILS.get(kind, {}).get(screen, SERVICE_DETAILS.get(kind, "구성 및 상태 정보"))
+
+
 def check_items(row):
-    kind, screen = row.get("kind"), row.get("screen")
-    if kind == "cockpit" and screen in TERMINAL_SCREENS:
-        return TERMINAL_DETAIL
-    return SCREEN_DETAILS.get(kind, {}).get(screen, SERVICE_DETAILS.get(kind, "구성 및 상태 정보"))
+    return screen_notes(row.get("kind"), row.get("screen"))[2]
 
 
 def screenshot(slide, part, png, descr):
@@ -403,7 +449,8 @@ def addresses(rows):
     return found
 
 
-def write_report(folder, project, operator, rows, stamp, evidence=(), mode="STANDALONE", overview=None):
+def write_report(folder, project, operator, rows, stamp, evidence=(), *, mode="STANDALONE", devices=(),
+                 overview=None):
     date = stamp.split(" ", 1)[0]
     found = addresses(rows)
     hosts = found.get("cockpit", [])
@@ -413,6 +460,8 @@ def write_report(folder, project, operator, rows, stamp, evidence=(), mode="STAN
               (hardware_slide(len(hosts)), None),
               (drawing_slide(6, "5. 구성 계획(NW)", "네트워크 구성도를 이 영역에 삽입합니다."), None),
               (address_slide(hosts, found), None)]
+    if devices:
+        slides += [(slide, None) for slide in inventory_slides(len(slides) + 1, devices)]
     host_numbers = {}
     for row in rows:
         if row.get("kind") == "cockpit":
@@ -420,7 +469,7 @@ def write_report(folder, project, operator, rows, stamp, evidence=(), mode="STAN
     for row in rows:
         number = len(slides) + 1
         title = f"{number - 1}. 설치 현황(SW) - {capture_title(row, host_numbers)}"
-        slide = page(number, title)
+        slide = page_slide(number, title)
         source = f"{row['endpoint']} | {row['time']}"
         if row.get("kind") == "cockpit":
             source = f"{row['name'].split(' · ', 1)[0]} | {source}"
@@ -439,7 +488,7 @@ def write_report(folder, project, operator, rows, stamp, evidence=(), mode="STAN
     for item in evidence:
         number = len(slides) + 1
         title = f"{number - 1}. 기능 시험({item['category']}) - {item['name']}"
-        slide = page(number, title)
+        slide = page_slide(number, title)
         captions(slide, f"현장 기록 : {item['note'] or item['category']}", item["category"])
         png = (folder / item["png"]).read_bytes()
         screenshot(slide, f"/ppt/media/capture{number}.png", png, title)

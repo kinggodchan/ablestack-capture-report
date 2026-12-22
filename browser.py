@@ -10,13 +10,17 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager, suppress
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
+from capture_pages import ABLESTACK_READY, GLUE_DASHBOARDS
 from config import origin
+from console_text import console_text, print_application_version
 
 ELEMENT = "element-6066-11e4-a52e-4f735466cecf"
+ACCEPT_LANGUAGE = "ko-KR,ko;q=0.9,en;q=0.8"
 USER = 'input[autocomplete="username"],input[name="username"],input[name="user"],input#username,input[type="email"],input[type="text"]'
 WALL_PANELS = "[data-testid*='panel content' i], [data-testid*='panel-content' i], [class*='panel-content']"
 WALL_WAIT_FAILURES = {
@@ -25,10 +29,16 @@ WALL_WAIT_FAILURES = {
     "content": "Wall 대시보드는 열렸지만 화면에 렌더링된 패널을 찾지 못했습니다.",
 }
 TERMINAL_FONT_SIZE = round(16 * 1.2)  # Cockpit의 기본 글자 크기는 16px이며 설정은 정수 단위입니다.
+SOFTWARE_OPENGL = ("--use-gl=angle", "--use-angle=swiftshader")
+WEBGL2_AVAILABLE = """
+const context = document.createElement('canvas').getContext('webgl2');
+context?.getExtension('WEBGL_lose_context')?.loseContext();
+return !!context;
+"""
 DEFAULTS = {
     "cockpit": {"user": "#login-user-input", "password": "#login-password-input", "submit": "#login-button",
                 # ABLESTACK 메뉴는 초기 안내 문단을 실제 상태 요약으로 바꾼 뒤 캡처합니다.
-                "ready": "#system_information_os_text:not(:empty), #main-ribbon-description:not(:empty):not(:has(> p))",
+                "ready": "#system_information_os_text:not(:empty), " + ABLESTACK_READY,
                 "login_error": "#login-error-message"},
     "glue": {"ready": "cd-overview-health-card, cd-overview-storage-card, cd-health, cd-dashboard-v3 cds-tile, cd-dashboard-v3 .card, cd-overview cds-tile, cd-dashboard .card, cd-dashboard-v3 .cds--tile, cd-overview .cds--tile, cd-dashboard .cds--tile"},
     "mold": {"ready": ".capacity-dashboard .ant-statistic, .capacity-dashboard .ant-progress, .dashboard-card"},
@@ -65,10 +75,59 @@ function find(css, test = visible) {
 FORM = VISIBLE + """
 return find(arguments[0]);
 """
-READY = VISIBLE + """
+READY = VISIBLE + r"""
 const [marker, text, busy, password] = arguments;
+function hasStatus(el) {
+  const value = el.innerText.trim();
+  return onScreen(el) && value && !/^(확인 중|checking|loading)[.\s…]*$/i.test(value) &&
+    !el.closest('.ct-status-card').querySelector('.ct-status-card__loading-message');
+}
+function rendered(el) {
+  if (!onScreen(el)) return false;
+  // Opening Europa's summary exposes the title before the status queries finish.
+  if (el.matches('details.ct-deploy-details > summary')) {
+    return el.innerText.trim() && find('.ct-system-status .ct-status-card .ct-card-dot-status', hasStatus);
+  }
+  if (!el.matches('.ct-deploy-ribbon__copy h1')) return true;
+  if (el.closest('details.ct-deploy-details') && find('.ct-system-status .ct-status-card') &&
+      !find('.ct-system-status .ct-status-card .ct-card-dot-status', hasStatus)) return false;
+  const title = el.textContent.trim();
+  return title && !/^(배포 상태 확인 (중|불가)|checking deployment status|loading|deployment status unavailable)/i.test(title);
+}
 return document.readyState === 'complete' && !find(password) && !find(busy) &&
-  !!find(marker, onScreen) && (!text || document.body.innerText.includes(text));
+  !!find(marker, rendered) && (!text || document.body.innerText.includes(text));
+"""
+ABLESTACK_LAYOUT = VISIBLE + """
+const summary = find('details.ct-deploy-details > summary');
+const grid = find('.ct-system-status');
+if (!summary || !grid) return null;
+const cards = Array.from(grid.querySelectorAll('.ct-status-card')).filter(visible);
+if (!cards.length) return null;
+const details = summary.parentElement;
+if (!details.open) details.open = true;
+// Cockpit scrolls inside the frame. Growing the outer viewport alone isn't enough
+// when a nested scroll container is shorter than the frame.
+let edge = innerHeight;
+for (let p = grid.parentElement; p; p = p.parentElement) {
+  if (!p.clientHeight || !/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) continue;
+  if (p.scrollTop) p.scrollTop = 0;
+  edge = Math.min(edge, p.getBoundingClientRect().top + p.clientTop + p.clientHeight);
+}
+const frame = document.defaultView.frameElement;
+const origin = frame?.getBoundingClientRect();
+const dx = frame ? origin.left + frame.clientLeft : 0;
+const dy = frame ? origin.top + frame.clientTop : 0;
+const a = details.getBoundingClientRect(), b = grid.getBoundingClientRect();
+const gap = Math.max(0, Math.min(6, (b.top - a.bottom) / 2, a.left, b.left, a.top,
+                                 innerWidth - Math.max(a.right, b.right)));
+function region(box) {
+  const x = Math.floor(dx + box.left - gap), y = Math.floor(dy + box.top - gap);
+  return {clip: {x, y, width: Math.ceil(dx + box.right + gap) - x,
+                       height: Math.ceil(dy + box.bottom + gap) - y},
+          extra: Math.max(0, Math.ceil(box.bottom + gap - edge))};
+}
+return {summary: region(a), status: region(b),
+        loading: cards.some(c => c.querySelector('.ct-status-card__loading-message'))};
 """
 WALL_READY = VISIBLE + r"""
 const [marker, text, busy, custom] = arguments;
@@ -628,27 +687,104 @@ return Array.from(document.querySelectorAll(arguments[0])).filter(el => el.tagNa
 LOGIN_ERROR = VISIBLE + """
 return !!find(arguments[0], el => visible(el) && !!el.innerText.trim());
 """
-TERMINAL = VISIBLE + """
+TERMINAL_MENU = VISIBLE + """
+const expected = new URL(arguments[0]);
+if (location.origin !== expected.origin) return false;
+const link = find('a[href]', el => onScreen(el) && el.href === expected.href &&
+  (!el.target || el.target === '_self') && !el.hasAttribute('download'));
+if (!link) return false;
+link.click();
+return true;
+"""
+TERMINAL = r"""
+const [url, action, value, inFrame] = arguments;
+const expected = new URL(url);
 try {
-  if (location.origin !== window.top.location.origin) return null;
+  const topLocation = window.top.location;
+  if (window.origin !== expected.origin || topLocation.origin !== expected.origin ||
+      topLocation.pathname.replace(/\/$/, '') !== expected.pathname.replace(/\/$/, '')) return null;
 } catch (_) {
   return null;
 }
-const terminal = find('.xterm', onScreen);
-if (!terminal) return null;
-"""
-TERMINAL_TEXT = TERMINAL + r"""
-const rows = terminal.querySelectorAll('.xterm-accessibility-tree > *, .xterm-rows > *');
-return Array.from(rows, row => row.textContent.trim()).filter(Boolean).join('\n');
-"""
-TERMINAL_INPUT = TERMINAL + """
-const input = terminal.querySelector('.xterm-helper-textarea');
-if (!input) return false;
+if (inFrame && window === window.top) return null;
+
+function onScreen(el) {
+  const view = el.ownerDocument.defaultView, r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 &&
+    r.left < view.innerWidth && r.top < view.innerHeight &&
+    view.getComputedStyle(el).visibility === 'visible' &&
+    (!el.checkVisibility || el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}));
+}
+
+function findTerminal(doc) {
+  for (const terminal of doc.querySelectorAll('.xterm')) {
+    if (!onScreen(terminal)) continue;
+    const input = terminal.querySelector('textarea.xterm-helper-textarea:not(:disabled):not([readonly])');
+    if (input) return {terminal, input};
+  }
+  for (const frame of doc.querySelectorAll('iframe')) {
+    if (!onScreen(frame)) continue;
+    const child = frame.contentDocument; // Cross-origin and sandboxed documents are inaccessible.
+    if (child?.location?.origin !== expected.origin) continue;
+    const found = findTerminal(child);
+    if (found) return found;
+  }
+  return null;
+}
+
+function bufferRows(terminal) {
+  // Cockpit mounts xterm under a React host node. Releases store it on the
+  // component or in its state. Only read the public buffer of this widget.
+  let mount = terminal.parentElement, key;
+  while (mount && !(key = Object.keys(mount).find(key => /^__react(Fiber|InternalInstance)\$/.test(key)))) {
+    mount = mount.parentElement;
+  }
+  if (!key) return [];
+  for (let owner = mount[key]; owner; owner = owner.return) {
+    const component = owner.stateNode;
+    const xterm = component?.terminal || component?.state?.terminal;
+    if (xterm?.element !== terminal) continue;
+    const buffer = xterm.buffer?.active;
+    if (!buffer) return [];
+    const rows = [];
+    for (let index = buffer.viewportY; index < buffer.viewportY + xterm.rows; index++) {
+      const line = buffer.getLine(index);
+      if (!line) break;
+      const text = line.translateToString(!buffer.getLine(index + 1)?.isWrapped);
+      if (line.isWrapped && rows.length) rows[rows.length - 1] += text;
+      else rows.push(text);
+    }
+    return rows;
+  }
+  return [];
+}
+
+const found = findTerminal(document);
+if (!found) {
+  if (action !== 'ready' || !location.pathname.endsWith('/system/terminal.html')) return null;
+  return document.body?.innerText.includes('WebGL2') ? 'webgl-unavailable' : 'waiting-widget';
+}
+const {terminal, input} = found;
+let rows = bufferRows(terminal);
+if (!rows.some(row => row.trim())) {
+  rows = Array.from(terminal.querySelectorAll('.xterm-accessibility-tree > *, .xterm-rows > *'),
+                    row => row.textContent);
+}
+const hasOutput = rows.some(row => row.trim());
+if (action === 'ready') return hasOutput ? 'ready' : 'waiting-output';
+if (action === 'status') {
+  const prefix = 'ABLESTACK-' + value + ':';
+  const row = rows.find(row => row.trim().startsWith(prefix));
+  const status = row?.trim().slice(prefix.length);
+  return /^\d+$/.test(status) ? status : null;
+}
+if (action !== 'input' || !hasOutput) return false;
+const view = input.ownerDocument.defaultView;
 input.focus();
-const data = new DataTransfer();
-data.setData('text/plain', arguments[0]);
-input.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
-input.dispatchEvent(new KeyboardEvent('keydown', {
+const data = new view.DataTransfer();
+data.setData('text/plain', value);
+input.dispatchEvent(new view.ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+input.dispatchEvent(new view.KeyboardEvent('keydown', {
   key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true
 }));
 return true;
@@ -675,10 +811,14 @@ def check_origin(actual, expected):
 
 
 class Driver:
-    def __init__(self, base, timeout):
+    def __init__(self, base, timeout, browser_binary=None, browser_version=None):
         self.base = base
         self.timeout = timeout
         self.session = ""
+        self.browser_binary = browser_binary
+        self.browser_version = browser_version
+        self.version_reported = False
+        self.cockpit_software_renderer = None
 
     def request(self, method, path, body=None):
         args = ["curl", "--disable", "--silent", "--show-error", "--noproxy", "*",
@@ -714,16 +854,52 @@ class Driver:
     def script(self, source, *args):
         return self.command("POST", "/execute/sync", {"script": source, "args": list(args)})
 
+    def start_session(self, caps):
+        info = self.request("POST", "/session", {"capabilities": {"alwaysMatch": caps}})
+        if not isinstance(info, dict) or not info.get("sessionId"):
+            raise DriverError("ChromeDriver 세션 응답 형식 오류")
+        self.session = info["sessionId"]
+        version = info.get("capabilities", {}).get("browserVersion")
+        if self.browser_version is not None and version != self.browser_version:
+            raise CaptureError("실제로 시작한 Chromium 버전이 다릅니다. CaptureReport RPM을 확인합니다.")
+
+    def close_session(self):
+        if self.session:
+            self.command("DELETE", "")
+            self.session = ""
+
+    def select_cockpit_renderer(self, caps):
+        self.cockpit_software_renderer = False
+        if self.script(WEBGL2_AVAILABLE):
+            return
+        # Cockpit requires WebGL2 to mount xterm. Try Chromium's documented
+        # software OpenGL driver before any site or login page is opened.
+        self.close_session()
+        args = caps["goog:chromeOptions"]["args"]
+        args.extend(SOFTWARE_OPENGL)
+        try:
+            self.start_session(caps)
+            self.cockpit_software_renderer = bool(self.script(WEBGL2_AVAILABLE))
+        except DriverError:
+            pass
+        if not self.cockpit_software_renderer:
+            self.close_session()
+            del args[-len(SOFTWARE_OPENGL):]
+            self.start_session(caps)
+
     @contextmanager
     def page(self, target):
-        options = {"args": ["--headless", "--window-size=1920,1080", "--lang=ko-KR",
+        options = {"args": ["--headless", "--window-size=1920,1080", "--lang=ko-KR", "--accept-lang=ko-KR,ko,en",
                             "--force-device-scale-factor=1", "--disable-dev-shm-usage"],
                    "prefs": {"intl.accept_languages": "ko-KR,ko,en", "credentials_enable_service": False,
                              "profile.password_manager_enabled": False}}
-        binary = os.environ.get("CHROME_BIN") or next((shutil.which(name) for name in
+        binary = self.browser_binary or os.environ.get("CHROME_BIN") or next((shutil.which(name) for name in
                   ("chromium-browser", "chromium", "google-chrome-stable", "google-chrome") if shutil.which(name)), None)
         if binary:
             options["binary"] = os.path.abspath(binary)
+        packaged_cube = self.browser_version is not None and target.get("kind") == "cockpit"
+        if packaged_cube and self.cockpit_software_renderer:
+            options["args"].extend(SOFTWARE_OPENGL)
         default_timeout = self.timeout
         self.timeout = target["timeout_seconds"]
         try:
@@ -731,15 +907,20 @@ class Driver:
                     "acceptInsecureCerts": target.get("allow_untrusted_tls", False),
                     "pageLoadStrategy": "eager", "timeouts": {"pageLoad": self.timeout * 1000,
                                                               "script": self.timeout * 1000}}
-            info = self.request("POST", "/session", {"capabilities": {"alwaysMatch": caps}})
-            if not isinstance(info, dict) or not info.get("sessionId"):
-                raise DriverError("ChromeDriver 세션 응답 형식 오류")
-            self.session = info["sessionId"]
+            self.start_session(caps)
+            if self.browser_version is not None and not self.version_reported:
+                print(f"Chromium {self.browser_version}", flush=True)
+                print_application_version()
+                self.version_reported = True
+            if packaged_cube and self.cockpit_software_renderer is None:
+                self.select_cockpit_renderer(caps)
+                if self.cockpit_software_renderer:
+                    print(console_text("Cockpit 터미널에 소프트웨어 OpenGL 렌더러를 사용합니다.",
+                                       "Using the software OpenGL renderer for the Cockpit terminal."), flush=True)
             yield
         finally:
-            if self.session:
-                with suppress(DriverError):
-                    self.command("DELETE", "")
+            with suppress(DriverError):
+                self.close_session()
             self.session = ""
             self.timeout = default_timeout
 
@@ -760,13 +941,19 @@ class Driver:
     def click(self, element):
         self.command("POST", f"/element/{element[ELEMENT]}/click", {})
 
+    def set_viewport(self, width, height):
+        self.command("POST", "/goog/cdp/execute", {
+            "cmd": "Emulation.setDeviceMetricsOverride",
+            "params": {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": False},
+        })
+
     def screenshot(self, clip=None):
         if clip is None:
             encoded = self.command("GET", "/screenshot")
         else:
             reply = self.command("POST", "/goog/cdp/execute", {
                 "cmd": "Page.captureScreenshot",
-                "params": {"format": "png", "captureBeyondViewport": True, "clip": {**clip, "scale": 1}},
+                "params": {"format": "png", "captureBeyondViewport": False, "clip": {**clip, "scale": 1}},
             })
             encoded = reply.get("data") if isinstance(reply, dict) else None
         try:
@@ -786,6 +973,10 @@ class Driver:
         return None
 
 
+def glue_dashboard(target):
+    return target["kind"] == "glue" and target.get("route") == ("fragment", GLUE_DASHBOARDS[0])
+
+
 def target_route_ready(driver, target):
     actual = driver.check_origin(target["url"])
     parts = urlsplit(actual)
@@ -796,6 +987,8 @@ def target_route_ready(driver, target):
             return parts.path.rstrip("/") == value
         if kind in {"fragment", "traffic"}:
             path, _, query = parts.fragment.partition("?")
+            if glue_dashboard(target):
+                return path.rstrip("/") in GLUE_DASHBOARDS
             return path.rstrip("/") == value and (kind == "fragment" or parse_qs(query).get("tab") == ["traffic.types"])
         return (parts.path + "/").startswith(f"/d/{value}/")
     expected = target.get("expected_route", "")
@@ -803,9 +996,7 @@ def target_route_ready(driver, target):
 
 
 def ready_for_capture(driver, target, css):
-    if not target_route_ready(driver, target):
-        return False
-    if driver.field(css["password"]) or driver.field(css["busy"]):
+    if driver.field(css["busy"]):
         return False
     args = (css["ready"], target.get("ready_text", ""), css["busy"], css["password"])
     if "frame" not in css and driver.script(READY, *args):
@@ -847,37 +1038,57 @@ def local_driver_permissions():
 
 @contextmanager
 def local_driver(timeout):
-    binary = shutil.which(os.environ.get("CHROMEDRIVER", "chromedriver"))
+    app = Path(__file__).resolve().parent
+    expected = browser_binary = None
+    if (app / "rocky-target").is_file():
+        bundle = app / "browser"
+        expected = (bundle / "version").read_text(encoding="ascii").strip()
+        browser_binary = bundle / "chrome-headless-shell-linux64" / "chrome-headless-shell"
+        binary = bundle / "chromedriver-linux64" / "chromedriver"
+    else:
+        binary = shutil.which(os.environ.get("CHROMEDRIVER", "chromedriver"))
     if not shutil.which("curl") or not binary:
         raise CaptureError("관리 PC에 curl과 ChromeDriver를 설치하거나 CHROMEDRIVER 경로를 지정합니다.")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     prefix = "/capture-" + uuid4().hex
-    driver = Driver(f"http://127.0.0.1:{port}{prefix}", timeout)
+    driver = Driver(f"http://127.0.0.1:{port}{prefix}", timeout, browser_binary, expected)
     command = [os.path.abspath(binary), f"--port={port}", f"--url-base={prefix}"]
-    with (
-        local_driver_permissions() as permissions,
-        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **permissions) as process,
-    ):
-        try:
-            end = time.monotonic() + 12
-            while time.monotonic() < end and process.poll() is None:
-                try:
-                    if driver.request("GET", "/status").get("ready"):
-                        break
-                except DriverError:
-                    pass
-                time.sleep(0.15)
-            else:
-                raise CaptureError("로컬 ChromeDriver 시작에 실패했습니다. 실행 파일과 버전을 확인합니다.")
-            yield driver
-        finally:
-            process.terminate()
+    with local_driver_permissions() as permissions:
+        if expected is not None:
             try:
-                process.wait(timeout=4)
-            except subprocess.TimeoutExpired:
-                process.kill()
+                version = subprocess.run([binary, "--version"], capture_output=True, text=True,
+                                         timeout=10, check=True, **permissions).stdout
+                found = re.search(r"\b\d+\.\d+\.\d+\.\d+\b", version)
+            except (OSError, subprocess.SubprocessError, UnicodeError):
+                found = None
+            if found is None or found[0] != expected:
+                raise CaptureError("내장 ChromeDriver 버전을 확인할 수 없습니다. RPM 설치를 확인합니다.")
+            print(f"ChromeDriver {expected}", flush=True)
+        with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **permissions) as process:
+            yield from driver_process(driver, process)
+
+
+def driver_process(driver, process):
+    try:
+        end = time.monotonic() + 12
+        while time.monotonic() < end and process.poll() is None:
+            try:
+                if driver.request("GET", "/status").get("ready"):
+                    break
+            except DriverError:
+                pass
+            time.sleep(0.15)
+        else:
+            raise CaptureError("로컬 ChromeDriver 시작에 실패했습니다. 실행 파일과 버전을 확인합니다.")
+        yield driver
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            process.kill()
 
 
 def wait_for(check, timeout, failure):
@@ -903,6 +1114,9 @@ def authenticate(driver, target, username, password):
         return driver.field(css["user"])
 
     field = wait_for(login_field, driver.timeout, "로그인 입력란을 찾지 못했습니다. 로그인 URL과 user 선택자를 확인합니다.")
+    if target["kind"] == "cockpit":
+        # Only this isolated browser session sees the Cockpit language preference.
+        driver.script("document.cookie = 'CockpitLang=ko; Path=/; SameSite=Lax';")
     driver.type_into(field, username)
     if target.get("domain"):
         domain = wait_for(lambda: driver.field(css["domain"]), driver.timeout, "Mold 도메인 입력란을 확인합니다.")
@@ -940,6 +1154,11 @@ def inventory_command(alias, token):
             'if (( status[0] != 0 || status[1] > 1 )); then exit 1; fi; '
             "if (( status[1] == 1 )); then printf '(no matching packages)\\n'; fi"
         )
+    commands.append(
+        "printf '\\n$ java --version\\n'; "
+        "if command -v java >/dev/null; then java --version || printf '(Java version unavailable)\\n'; "
+        "else printf '(java not found in PATH)\\n'; fi"
+    )
     command = "bash -lc " + shlex.quote("; ".join(commands))
     if alias:
         command = (
@@ -954,33 +1173,91 @@ def inventory_command(alias, token):
     )
 
 
-def terminal_script(driver, source, *args):
-    return driver.script(source, *args) or driver.frame_script("iframe", source, *args)
+def open_terminal_menu(driver, url):
+    overview = urlsplit(url)._replace(path="/system", query="", fragment="").geturl()
+    driver.navigate(overview)
+    driver.check_origin(url)
+    try:
+        return wait_for(lambda: driver.script(TERMINAL_MENU, url), min(driver.timeout, 2),
+                        "Cockpit 터미널 메뉴를 찾지 못했습니다.")
+    except CaptureError:
+        driver.check_origin(url)
+        return False
 
 
 def run_terminal(driver, target):
-    def terminal_text():
-        if not target_route_ready(driver, target):
-            return None
-        return terminal_script(driver, TERMINAL_TEXT)
+    url = target["url"]
+    use_frame = False
 
-    wait_for(terminal_text, driver.timeout, "Cockpit 터미널을 찾지 못했습니다. 권한과 터미널 렌더링을 확인합니다.")
+    def terminal(action, value=None):
+        nonlocal use_frame
+        if not target_route_ready(driver, target):
+            return "waiting-route" if action == "ready" else None
+        args = (url, action, value)
+        if action != "ready":
+            if use_frame:
+                return driver.frame_script("iframe", TERMINAL, *args, True)
+            return driver.script(TERMINAL, *args, False)
+        shell_state = driver.script(TERMINAL, *args, False)
+        if shell_state == "ready":
+            use_frame = False
+            return shell_state
+        frame_state = driver.frame_script("iframe", TERMINAL, *args, True)
+        use_frame = frame_state == "ready"
+        return frame_state if use_frame else shell_state or frame_state
+
+    state = None
+
+    def ready():
+        nonlocal state
+        state = terminal("ready")
+        if state == "webgl-unavailable":
+            raise CaptureError(readiness_failure())
+        return state == "ready"
+
+    def readiness_failure():
+        if state == "waiting-route":
+            return "Cockpit 터미널 주소를 열지 못했습니다. 로그인 세션과 터미널 메뉴를 확인합니다."
+        if state == "webgl-unavailable":
+            return "Cockpit 터미널에 필요한 WebGL2를 캡처 브라우저에서 초기화하지 못했습니다."
+        if state == "waiting-widget":
+            return "Cockpit 터미널 페이지는 열렸으나 입력 영역이 렌더링되지 않았습니다."
+        if state == "waiting-output":
+            return "Cockpit 터미널은 열렸으나 초기 셸 출력을 읽지 못했습니다."
+        return "Cockpit 터미널 입력 영역을 찾지 못했습니다. Cube에서 터미널 메뉴가 열리는지 확인합니다."
+
+    def ready_before_retry():
+        try:
+            return wait_for(ready, min(driver.timeout, 5), readiness_failure)
+        except CaptureError:
+            if state == "webgl-unavailable":
+                raise
+            driver.check_origin(url)
+            return False
+
+    driver.check_origin(url)
+    driver.script("localStorage.setItem('terminal:font-size', String(arguments[0]));", TERMINAL_FONT_SIZE)
+    # Direct navigation starts a fresh terminal and matches the working older releases.
+    driver.navigate(url)
+    if not ready_before_retry() and not (open_terminal_menu(driver, url) and ready_before_retry()):
+        # Allow the full configured wait on a fresh load when quick attempts fail.
+        driver.navigate(url)
+        wait_for(ready, driver.timeout, readiness_failure)
     token = uuid4().hex[:12]
     alias = target["ssh"]
     command = inventory_command(alias, token)
-    if not terminal_script(driver, TERMINAL_INPUT, command):
+    if not terminal("input", command):
         raise CaptureError("Cockpit 터미널에 명령을 입력할 수 없습니다.")
-    pattern = re.compile(rf"(?m)^ABLESTACK-{token}:(\d+)\s*$")
 
     def finished():
-        return pattern.search(terminal_text() or "")
+        return terminal("status", token)
 
     status = wait_for(finished, driver.timeout, "터미널 명령 완료를 확인하지 못했습니다.")
-    if status[1] != "0":
+    if status != "0":
         if alias:
             raise CaptureError("SSH 또는 패키지 조회 실패. 해당 Cube의 SSH 키, 호스트 키와 aspkg를 확인합니다.")
         raise CaptureError("터미널 명령 실패. Cube의 uname과 aspkg 실행 권한을 확인합니다.")
-    return finished
+    return lambda: finished() == "0"
 
 
 def capture_list(driver, kind, *traffic_view):
@@ -1018,6 +1295,66 @@ def list_traffic_types(driver, network):
     return wait_for(ready, driver.timeout, "Mold 물리 네트워크의 트래픽 유형을 읽지 못했습니다.")["types"]
 
 
+def capture_ablestack(driver, css, ready):
+    def layout():
+        if "frame" not in css:
+            regions = driver.script(ABLESTACK_LAYOUT)
+            if regions:
+                return regions
+        return driver.frame_script(css.get("frame", "iframe"), ABLESTACK_LAYOUT)
+
+    if not layout():  # Diplo and the deployment wizard have no summary/card pair.
+        return [driver.screenshot()]
+
+    original = driver.script("return [innerWidth, innerHeight];")
+    failure = "ABLESTACK 클러스터 요약 또는 상태 카드가 잘려 캡처할 수 없습니다."
+
+    def panel(name, width):
+        height = original[1]
+        driver.set_viewport(width, height)
+        last_clip = None
+        # Card polling is independent. Allow a refresh to finish without blocking
+        # the entire capture indefinitely on a single unavailable service.
+        refresh_until = time.monotonic() + min(2, driver.timeout / 2)
+
+        def fitted():
+            nonlocal height, last_clip
+            regions = layout()
+            if not regions:
+                return False
+            region = regions[name]
+            if region["extra"]:
+                height += region["extra"] + 12
+                if height > 4096:
+                    raise CaptureError(failure)
+                driver.set_viewport(width, height)
+                last_clip = None
+                return False
+            clip = region["clip"]
+            if clip != last_clip:
+                last_clip = clip
+                return False
+            if name == "status" and regions["loading"] and time.monotonic() < refresh_until:
+                return False
+            if not ready():
+                return False
+            driver.failure_stage = "screenshot"
+            return clip
+
+        clip = wait_for(fitted, driver.timeout, failure)
+        png = driver.screenshot(clip)
+        after = layout()
+        if not after or after[name]["clip"] != clip or after[name]["extra"]:
+            raise CaptureError(failure)
+        return png
+
+    try:
+        # A narrower summary wraps long versions. Keep the full width for node tables.
+        return [panel("summary", min(original[0], 1360)), panel("status", original[0])]
+    finally:
+        driver.set_viewport(*original)
+
+
 def capture_page(driver, target, previous_page=None):
     kind = target["kind"]
     traffic = target.get("traffic_type")
@@ -1028,12 +1365,21 @@ def capture_page(driver, target, previous_page=None):
         css["busy"] = ", ".join(filter(None, (css["busy"], loaders)))
     url = target["url"]
     parts = urlsplit(url)
+    ablestack = (kind == "cockpit" and parts.path.rstrip("/") == "/ablestack" and
+                 target["selectors"].get("ready", ABLESTACK_READY) == ABLESTACK_READY)
+    if ablestack:
+        css["ready"] = ABLESTACK_READY
+        if "busy" not in target["selectors"]:
+            # A polling card has its own loading state. Keep page-wide blockers and custom selectors.
+            css["busy"] = f':is({css["busy"]}):not(.ct-status-card .ct-status-card__loading-spinner)'
     explicit = url != target["login_url"] or parts.path.strip("/") or parts.query or parts.fragment
     if previous_page is not None:
+        driver.failure_stage = "pagination"
         if (not target_route_ready(driver, target) or
                 not driver.script(LIST_PAGINATION, kind, previous_page["page"], *traffic_view)):
             raise CaptureError(f"{kind.title()} 목록에서 다음 페이지를 열지 못했습니다.")
     elif traffic:
+        driver.failure_stage = "traffic"
         if not target_route_ready(driver, target):
             driver.navigate(url)
 
@@ -1046,28 +1392,38 @@ def capture_page(driver, target, previous_page=None):
             return status
 
         wait_for(select_traffic, driver.timeout, f"Mold의 {traffic} 트래픽 유형을 열지 못했습니다.")
-    elif target.get("terminal"):
-        driver.check_origin(url)
-        driver.script("localStorage.setItem('terminal:font-size', String(arguments[0]));", TERMINAL_FONT_SIZE)
-        driver.navigate(url)
-    elif explicit and driver.check_origin(url) != url:
+    elif explicit and not target.get("terminal") and driver.check_origin(url) != url and not (
+            glue_dashboard(target) and target_route_ready(driver, target)):
         driver.navigate(url)
 
     wall_state = "route"
     list_page = None
+    retry_dashboard_at = (time.monotonic() + min(5, driver.timeout / 2)
+                          if glue_dashboard(target) else None)
 
     def ready():
-        nonlocal wall_state, list_page
+        nonlocal wall_state, list_page, retry_dashboard_at
+        on_route = target_route_ready(driver, target)
+        if previous_page is None:
+            driver.failure_stage = "ready" if on_route else "route"
         if driver.field(css["password"]):
             raise CaptureError("인증 실패. 대상 주소에서 로그인 화면이 다시 표시되었습니다.")
         if kind == "wall":
             wall_state = "route"
-            if target_route_ready(driver, target):
+            if on_route:
                 wall_state = driver.script(WALL_READY, css["ready"], target.get("ready_text", ""), css["busy"],
                                            "ready" in target["selectors"])
             return wall_state == "ready"
-        if not ready_for_capture(driver, target, css):
+        if not on_route or not ready_for_capture(driver, target, css):
+            if retry_dashboard_at is not None and time.monotonic() >= retry_dashboard_at:
+                retry_dashboard_at = None
+                actual = urlsplit(driver.check_origin(url)).fragment.partition("?")[0].rstrip("/")
+                if not on_route or not driver.field(css["busy"]):
+                    alternate = GLUE_DASHBOARDS[0] if actual == GLUE_DASHBOARDS[1] else GLUE_DASHBOARDS[1]
+                    driver.failure_stage = "navigation"
+                    driver.navigate(parts._replace(fragment=alternate).geturl())
             return False
+        retry_dashboard_at = None
         if traffic and not driver.script(TRAFFIC_TABLE_READY, kind, None, *traffic_view):
             return False
         if target.get("paginate"):
@@ -1082,9 +1438,17 @@ def capture_page(driver, target, previous_page=None):
     if previous_page is not None:
         failure = f"{kind.title()} 다음 페이지의 번호와 목록이 갱신되지 않았습니다."
     if target.get("terminal"):
+        driver.failure_stage = "terminal"
         ready = run_terminal(driver, target)
         failure = "캡처용 터미널 화면이 변경되었습니다."
     else:
+        if ablestack:
+            def ablestack_failure():
+                if driver.failure_stage == "route":
+                    return "Cockpit에서 ABLESTACK 메뉴가 열리지 않았습니다. 접속 주소와 메뉴 권한을 확인합니다."
+                return "ABLESTACK 화면 대기 시간 초과. 클러스터 요약 아래의 상태 카드나 배포 단계가 표시되는지 확인합니다."
+
+            failure = ablestack_failure
         if kind == "wall":
             def wall_failure():
                 return WALL_WAIT_FAILURES.get(wall_state, "Wall 화면 로딩 시간 초과.")
@@ -1094,7 +1458,13 @@ def capture_page(driver, target, previous_page=None):
     time.sleep(target["settle_seconds"])
     wait_for(ready, driver.timeout, failure)
     captured_page = list_page
-    images = capture_list(driver, kind, *traffic_view) if target.get("paginate") else [driver.screenshot()]
+    driver.failure_stage = "screenshot"
+    if ablestack:
+        images = capture_ablestack(driver, css, ready)
+    elif target.get("paginate"):
+        images = capture_list(driver, kind, *traffic_view)
+    else:
+        images = [driver.screenshot()]
     if not ready() or list_page != captured_page:
         raise CaptureError("캡처 중 화면이 변경되었습니다. 대상 화면을 다시 확인합니다.")
     for png in images:

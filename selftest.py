@@ -21,8 +21,11 @@ import zlib
 NAMES = {"cube1": "Cube 01", "cube2": "Cube 02", "cube3": "Cube 03",
          "glue": "Glue", "mold": "Mold", "wall": "Wall"}
 TEST_HEADER = "ABLESTACK 구성 정보 및 기능 테스트"
-FRONT_SLIDES = 7
-FRONT_TITLES = ("1. 기본 개요", "2. 일정계획", "3. 아키텍처 구성도", "4. 구성 계획(HW)", "5. 구성 계획(NW)", "6. 구성 계획(IP)")
+INVENTORY_COLUMNS = ["구성 요소", "장비명", "IP", "포트", "캡처 항목"]
+# 표지, 1. 기본 개요 ~ 6. 구성 계획(IP), 7. 구축 구성 및 캡처 항목
+FRONT_SLIDES = 8
+FRONT_TITLES = ("1. 기본 개요", "2. 일정계획", "3. 아키텍처 구성도", "4. 구성 계획(HW)", "5. 구성 계획(NW)",
+                "6. 구성 계획(IP)")
 MARKERS = {
     "cockpit": '<p id="system_information_os_text">운영체제 상태 표시 완료</p>',
     "glue": '<div id="test-glue">스토리지 상태 표시 완료</div>',
@@ -34,6 +37,72 @@ STYLE = """body{margin:0;background:#eef4f6;color:#153549;font:23px sans-serif}
 header{padding:28px 5%;background:#163b50;color:white}main{margin:5% 8%;padding:40px;background:white}
 h1{font-size:42px}label{display:block;margin:15px}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 #complete{position:fixed;left:0;top:0;width:24px;height:24px;background:rgb(19,108,74)}"""
+TERMINAL_FIXTURE = r"""
+<div id="mount"><div class="xterm" style="height:360px">
+<canvas width="720" height="360"></canvas><textarea class="xterm-helper-textarea"></textarea>
+</div></div>
+<script>
+const mount = document.getElementById('mount'), terminal = mount.firstElementChild;
+const input = terminal.querySelector('textarea'), canvas = terminal.querySelector('canvas');
+let output = ['[test@cube ~]$'], command = '';
+const rows = new URLSearchParams(location.search).has('legacy') ? terminal.appendChild(document.createElement('div')) : null;
+function renderText() {
+  if (!rows) return;
+  rows.className = 'xterm-rows';
+  rows.hidden = true;
+  rows.replaceChildren(...output.map(text => {
+    const row = document.createElement('div');
+    row.textContent = text;
+    return row;
+  }));
+}
+renderText();
+const buffer = { viewportY: 0, getLine: index => index < output.length
+  ? {translateToString: () => output[index]} : undefined };
+const xterm = {element: terminal, rows: 24, buffer: {active: buffer}};
+// Cockpit's older React component stores xterm in state. The canvas has no DOM text rows.
+mount.__reactFiber$selftest = {return: {stateNode: {state: {terminal: xterm}}}};
+input.addEventListener('paste', event => { command = event.clipboardData.getData('text/plain'); });
+input.addEventListener('keydown', event => {
+  if (event.key !== 'Enter') return;
+  const token = /'ABLESTACK-' '([a-f0-9]{12})'/.exec(command)?.[1];
+  const alias = new URLSearchParams(location.search).get('ssh');
+  const validAlias = alias ? command.includes('ConnectTimeout=10 ' + alias + ' ') : !command.includes('ssh -T');
+  const lines = ['$ uname -r', '$ aspkg -qa | grep cloudstack', '$ aspkg -qa | grep ca-certificate', '$ java --version'];
+  if (!token || !validAlias || !lines.every(line => command.includes(line.slice(2)))) return;
+  const drawing = canvas.getContext('2d');
+  drawing.fillStyle = 'rgb(19,108,74)';
+  drawing.fillRect(0, 0, canvas.width, canvas.height);
+  drawing.fillStyle = 'white';
+  drawing.font = '20px monospace';
+  lines.forEach((line, index) => drawing.fillText(line, 24, 38 + index * 30));
+  output = [...lines, 'ABLESTACK-' + token + ':0'];
+  renderText();
+});
+</script>
+"""
+COCKPIT_TERMINAL_MENU = """
+<nav>
+<a href="/system/terminal?ssh=&menu=1">Cube</a>
+<a href="/system/terminal?ssh=scvm1&menu=1">SCVM</a>
+<a href="/system/terminal?ssh=ccvm&menu=1">CCVM</a>
+<a href="/system/terminal?ssh=&menu=blank">Cube with uninitialized menu frame</a>
+</nav>
+<script>
+document.querySelector('nav').addEventListener('click', event => {
+  const url = new URL(event.target.href);
+  event.preventDefault();
+  history.pushState(null, '', url);
+  const frame = document.createElement('iframe');
+  frame.name = 'cockpit1:localhost/system/terminal';
+  frame.className = 'container-frame';
+  frame.src = '/cockpit/@localhost/system/terminal.html' + url.search;
+  // The driver's frame context must work without a child document in the shell probe.
+  Object.defineProperty(frame, 'contentDocument', {get: () => null});
+  document.body.append(frame);
+});
+</script>
+"""
 
 
 def handler_for(password, token):
@@ -57,13 +126,101 @@ def handler_for(password, token):
 
         def do_GET(self):
             parts = urlsplit(self.path)
+            query = parse_qs(parts.query)
+            if parts.path == "/language":
+                self.html(escape(self.headers.get("Accept-Language", "")))
+                return
+            if parts.path == "/ablestack":
+                src = "/europa-status"
+                offset = ""
+                if parts.query in ("deployed", "expanded", "waiting"):
+                    src += "?" + parts.query
+                    offset = "left:240px;top:69px;width:calc(100% - 240px);height:calc(100% - 69px)"
+                self.html(f'<iframe style="{offset}" src="{src}"></iframe>')
+                return
+            if parts.path == "/europa-status":
+                if parts.query in ("deployed", "expanded", "waiting"):
+                    # The status cards scroll inside Cockpit, independently of the outer page.
+                    self.html("""
+                      <style>
+                        main {margin:0;padding:0;height:calc(100vh - 50px);overflow:auto}
+                        main > h1 {margin:20px;line-height:48px}
+                        summary {line-height:28px}
+                        .ct-deploy-ribbon__copy {height:390px}
+                        .ct-system-status {display:grid;grid-template-columns:1fr 1fr}
+                        .ct-status-card {height:580px}
+                        main.loaded details[open] {background:rgb(19,108,74)}
+                        main.loaded .ct-system-status {background:rgb(34,105,174)}
+                        .ct-deploy-details {display:flow-root}
+                        .ct-deploy-ribbon__copy h1 {margin:0}
+                      </style>
+                      <main>
+                      <h1>ABLESTACK Cube</h1>
+                      <details class="ct-deploy-details">
+                        <summary>ABLESTACK 클러스터 요약</summary>
+                        <div class="ct-deploy-ribbon__copy"><h1>ABLESTACK 개요</h1></div>
+                      </details>
+                      <div class="ct-system-status">
+                        <div class="ct-status-card"><h2>호스트 클러스터 상태</h2>
+                          <span class="ct-card-dot-status">확인 중</span>
+                        </div>
+                        <div class="ct-status-card"><h2>스토리지센터 클러스터 상태</h2></div>
+                        <div class="ct-status-card"><h2>스토리지센터 가상머신 상태</h2></div>
+                        <div class="ct-status-card"><h2>클라우드센터 가상머신 상태</h2>
+                          <span class="ct-card-dot-status">Running</span>
+                          <span class="ct-status-card__loading-message">
+                            <span class="pf-v6-c-spinner ct-status-card__loading-spinner">↻</span>
+                          </span>
+                        </div>
+                      </div>
+                      </main>
+                      <script>
+                        if (location.search === '?expanded') document.querySelector('details').open = true;
+                        if (location.search !== '?waiting') setTimeout(() => {
+                          document.querySelector('.ct-card-dot-status').textContent = 'Health OK';
+                          document.querySelector('main').classList.add('loaded');
+                        }, 600);
+                      </script>""")
+                    return
+                self.html('<div class="ct-deploy-ribbon__copy"><h1>배포 상태 확인 중</h1></div>'
+                          '<script>setTimeout(() => {document.querySelector("h1").textContent = "ABLESTACK 개요";'
+                          'document.body.insertAdjacentHTML("beforeend", "<i id=complete></i>");}, 450)</script>')
+                return
+            if parts.path == "/glue-test":
+                self.html("""<script>
+                  function render() {
+                    const mode = location.search.slice(1);
+                    if (mode === 'redirect' && location.hash === '#/dashboard') location.hash = '/overview';
+                    const ok = location.hash === (mode === 'old' ? '#/dashboard' : '#/overview');
+                    document.body.innerHTML = ok ? '<cd-dashboard-v3><cds-tile>Health</cds-tile></cd-dashboard-v3><i id="complete"></i>' : 'Error';
+                  }
+                  window.onload = window.onhashchange = render;
+                </script>""")
+                return
+            if parts.path in {"/terminal-menu-test", "/system"}:
+                self.html(COCKPIT_TERMINAL_MENU)
+                return
+            if parts.path == "/system/terminal":
+                if query.get("menu") == ["1"]:
+                    self.html("Open the terminal from the Cockpit menu.")
+                    return
+                if query.get("menu") == ["blank"]:
+                    self.html('<iframe src="/cockpit/@localhost/system/terminal.html?legacy=1"></iframe>')
+                    return
+            if parts.path in {"/system/terminal", "/terminal/frame"}:
+                child = "/terminal/frame" if parts.path == "/system/terminal" else "/terminal/screen"
+                self.html(f'<iframe src="{child}?{escape(parts.query)}"></iframe>')
+                return
+            if parts.path in {"/terminal/screen", "/cockpit/@localhost/system/terminal.html"}:
+                self.html("Terminal frame opened." if query.get("menu") == ["blank"] else TERMINAL_FIXTURE)
+                return
             route = parts.path.strip("/").split("/")
             if len(route) != 2 or route[0] not in NAMES:
                 self.send_error(404)
                 return
             service, page = route
             cockpit = service.startswith("cube")
-            if self.headers.get("Cookie") != f"demo={token}":
+            if f"demo={token}" not in self.headers.get("Cookie", "").split("; "):
                 self.login(service, cockpit, "failed" in parse_qs(parts.query))
                 return
             if page == "landing":
@@ -135,6 +292,7 @@ document.querySelector('form').onsubmit = function(event) {
             service = urlsplit(self.path).path.strip("/").split("/")[0]
             data = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode())
             good = (data.get("username") == ["demo"] and data.get("password") == [password] and
+                    (not service.startswith("cube") or "CockpitLang=ko" in self.headers.get("Cookie", "")) and
                     (service != "mold" or data.get("domain") == ["test"]))
             if good:
                 self.redirect(f"/{service}/landing", f"demo={token}; HttpOnly; SameSite=Strict; Path=/{service}/")
@@ -174,6 +332,7 @@ def verify_run(folder, expected, secret_values, with_evidence):
         check(row["name"] == name and row["time"].endswith("KST"), f"{name} 결과 또는 시각 누락")
         check(row["service_health"] == "unverified", f"{name} 서비스 상태와 캡처 상태 혼용")
         if reason:
+            check(bool(row.get("failure_stage")), f"{name} 실패 단계 누락")
             check(row["status"] == "failed" and re.search(reason, row["reason"]) and "png" not in row,
                   f"{name} 실패 사유 불일치")
         else:
@@ -204,13 +363,25 @@ def verify_run(folder, expected, secret_values, with_evidence):
             check("작업 결과" not in copy.splitlines() and not re.search(r"^그림 \d+\.", copy, re.MULTILINE),
                   "PPTX 하단에 그림 캡션 또는 작업 결과가 남음")
             if index == 1:
-                check(all(text in copy for text in ("ABLESTACK", data["project"] + " 구축결과서",
+                check(all(text in copy for text in (data["project"] + " 구축결과서", f"ABLESTACK {data['deployment_type']}식",
                                                     "작업자", data.get("operator", "미기재"))),
                       "보고서 표지 정보 누락")
                 continue
             check(copy.startswith(f"{index - 1}. "), "결과서 목차 번호 누락")
-            if index <= FRONT_SLIDES:
-                check(any(text in copy for text in FRONT_TITLES), "결과서 앞부분 구성 누락")
+            if index < FRONT_SLIDES:
+                check(copy.splitlines()[0] == FRONT_TITLES[index - 2], "결과서 앞부분 구성 누락")
+                continue
+            if index == FRONT_SLIDES:
+                check(copy.splitlines()[0] == f"{index - 1}. 구축 구성 및 캡처 항목", "PPTX 구성 요약 제목 누락")
+                table = slide.find(".//a:tbl", ns)
+                check(table is not None, "PPTX 구성 요약에 편집 가능한 표 누락")
+                pptx_inventory = [["".join(node.text or "" for node in cell.findall(".//a:t", ns))
+                                   for cell in line.findall("a:tc", ns)] for line in table.findall("a:tr", ns)]
+                merged = [line.find("a:tc", ns) for values, line in
+                          zip(pptx_inventory[1:], table.findall("a:tr", ns)[1:]) if values[0] in {"Cube", ""}]
+                if len(merged) > 1:
+                    check(merged[0].get("rowSpan") == str(len(merged))
+                          and all(cell.get("vMerge") == "1" for cell in merged[1:]), "PPTX Cube 셀 병합 오류")
                 continue
             if index <= len(rows) + FRONT_SLIDES:
                 row = rows[index - FRONT_SLIDES - 1]
@@ -222,15 +393,72 @@ def verify_run(folder, expected, secret_values, with_evidence):
             else:
                 row = data["verification_evidence"][0]
                 check(all(text in copy for text in (row["category"], "현장 기록", row["note"])), "추가 증빙 문구 누락")
-            if index > FRONT_SLIDES:
-                original = (folder / row["png"]).read_bytes()
-                check(deck.read(f"ppt/media/capture{index}.png") == original, "PPTX에 원본 PNG 누락")
-                width, height = struct.unpack(">II", original[16:24])
-                capture = next(pic for pic in slide.iterfind(".//p:pic", ns)
-                               if pic.find("p:nvPicPr/p:cNvPr", ns).get("name") == "Capture")
-                size = capture.find("p:spPr/a:xfrm/a:ext", ns)
-                check(abs(int(size.attrib["cx"]) / int(size.attrib["cy"]) - width / height) < 0.0001,
-                      "PPTX 이미지 비율 불일치")
+            original = (folder / row["png"]).read_bytes()
+            check(deck.read(f"ppt/media/capture{index}.png") == original, "PPTX에 원본 PNG 누락")
+            width, height = struct.unpack(">II", original[16:24])
+            capture = next(pic for pic in slide.iterfind(".//p:pic", ns)
+                           if pic.find("p:nvPicPr/p:cNvPr", ns).get("name") == "Capture")
+            size = capture.find("p:spPr/a:xfrm/a:ext", ns)
+            check(abs(int(size.attrib["cx"]) / int(size.attrib["cy"]) - width / height) < 0.0001,
+                  "PPTX 이미지 비율 불일치")
+    check(pptx_inventory == verify_word_report(folder, data, secret_values), "Word와 PPTX 구성 요약 표 불일치")
+
+
+def verify_word_report(folder, data, secret_values):
+    word = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with ZipFile(folder / "report.docx") as report:
+        check(report.testzip() is None, "Word 보고서 압축 검사 실패")
+        body = ET.fromstring(report.read("word/document.xml"))
+        def text(paragraph):
+            return "".join(element.text or "" for element in paragraph.iter(word + "t"))
+
+        main = body.find(word + "body")
+        paragraphs = [text(node) for node in main.findall(word + "p")]
+        copy = "\n".join(paragraphs)
+        check([value for value in paragraphs if value][:2] == [data["project"] + " 구축 완료 보고서", TEST_HEADER],
+              "Word 보고서 표지 또는 본문 제목 불일치")
+        check(not any(label in copy for label in ("대상 주소", "기록 시각", "현장에서 직접 수행합니다.")),
+              "Word 보고서에 이전 안내문 또는 이미지별 메타데이터가 남음")
+        cover, summary = main.findall(word + "tbl")
+        cover_fields = [[text(cell) for cell in row.findall(word + "tc")] for row in cover.findall(word + "tr")]
+        check(cover_fields == [["작업자", data.get("operator", "미기재")],
+                               ["구성 유형", data["deployment_type"]], ["작성 시각", data["generated"]]],
+              "Word 보고서 표지의 작성 정보 누락")
+        first_header = main.find(f"{word}sectPr/{word}headerReference[@{word}type='first']")
+        check(first_header is not None, "Word 보고서 첫 페이지 배경 누락")
+        table_rows = summary.findall(word + "tr")
+        cells = [[text(cell) for cell in row.findall(word + "tc")] for row in table_rows]
+        check(cells[0] == INVENTORY_COLUMNS, "Word 구성 요약의 열 불일치")
+        labels = [row[0] for row in cells[1:]]
+        check(labels.count("Cube") == int(any(row["kind"] == "cockpit" for row in data["targets"])),
+              "Word 구성 요약의 Cube 셀 병합 또는 표시 오류")
+        inventory = text(summary)
+        check(all(secret not in copy and secret not in inventory for secret in secret_values),
+              "Word 보고서에 인증 정보가 포함됨")
+        check(("Glue" in labels) == (data["deployment_type"] == "HCI"), "Word 보고서의 Glue 표시 조건 불일치")
+        check("SCVM" not in labels, "SCVM이 구성 요소 행에 표시됨")
+        addresses = {(host, port) for _, _, host, port, _ in cells[1:]}
+        expected_media = set()
+        captions = []
+        for index, row in enumerate(data["targets"] + data.get("verification_evidence", []), 1):
+            heading = row["name"].replace(" · ", " ") if "endpoint" in row else row["name"]
+            check(heading in copy, "Word 보고서 화면 제목 누락")
+            if "endpoint" in row:
+                endpoint = urlsplit(row["endpoint"])
+                port = endpoint.port or (443 if endpoint.scheme == "https" else 80)
+                check((endpoint.hostname, str(port)) in addresses, "Word 구성 요약에 대상 IP 또는 포트 누락")
+            for key in ("reason", "category", "note"):
+                if row.get(key):
+                    check(row[key] in copy, f"Word 보고서의 {key} 누락")
+            if "png" in row:
+                captions.append(f"<그림 {len(captions) + 1}> {heading}")
+                part = f"word/media/capture{index}.png"
+                expected_media.add(part)
+                check(report.read(part) == (folder / row["png"]).read_bytes(), "Word 보고서의 원본 PNG 불일치")
+        check([line for line in paragraphs if line.startswith("<그림 ")] == captions, "Word 그림 캡션 또는 번호 불일치")
+        check({part for part in report.namelist() if part.startswith("word/media/capture")} == expected_media,
+              "Word 보고서의 PNG 목록 불일치")
+        return cells
 
 
 def scenario_config(case, base, secret, token, unreachable):
@@ -276,8 +504,107 @@ def scenario_config(case, base, secret, token, unreachable):
     return config, [(NAMES[key], reasons.get(key)) for key in keys + services]
 
 
+def verify_dashboard_capture(base, playwright):
+    from browser import capture_page, local_driver
+    from capture_pages import cockpit_pages, hash_pages, GLUE_PAGES
+    from capture_report import capture_target
+    if playwright:
+        from windows_capture import local_playwright as factory
+    else:
+        factory = local_driver
+    common = dict(name="test", login_url=base, selectors={}, settle_seconds=0, timeout_seconds=4)
+    cube = dict(common, kind="cockpit", url=base)
+    with factory(4) as driver:
+        with driver.page(cube):
+            driver.navigate(base + "/language")
+            check(driver.script("return document.body.innerText").lower().startswith("ko"), "한국어 요청 헤더 누락")
+            target = next(t for t in cockpit_pages(cube, "vm", None, 1) if t["capture_label"] == "ABLESTACK")
+            images, _ = capture_page(driver, target)
+            check(first_pixel(images[0]) == READY_RGB, "Europa 개요 표시 전에 캡처함")
+            size = "return [innerWidth, innerHeight];"
+            original = driver.script(size)
+            for state in ("deployed", "expanded"):
+                images, _ = capture_page(driver, dict(target, url=base + "/ablestack?" + state))
+                check(len(images) == 2 and first_pixel(images[0]) == READY_RGB
+                      and first_pixel(images[1]) == (34, 105, 174), "Europa 요약 및 상태 화면 분리 오류")
+                check(390 <= struct.unpack(">II", images[0][16:24])[1] < 480, "Europa 요약 화면 잘림 또는 중복")
+                check(struct.unpack(">II", images[1][16:24])[1] == 1160, "Europa 하단 상태 카드가 잘림")
+                check(driver.script(size) == original, "ABLESTACK 캡처 후 화면 크기를 복구하지 않음")
+            # A failed capture must not change the dimensions of the following terminal screen.
+            from unittest.mock import patch
+            from browser import CaptureError
+            with patch.object(driver, "screenshot", side_effect=CaptureError("test failure")):
+                try:
+                    capture_page(driver, dict(target, url=base + "/ablestack?expanded"))
+                except CaptureError as exc:
+                    check(str(exc) == "test failure", "예상하지 못한 캡처 오류")
+                else:
+                    raise AssertionError("캡처 실패가 무시됨")
+            check(driver.script(size) == original, "ABLESTACK 캡처 오류 후 화면 크기를 복구하지 않음")
+            broken = dict(target, url=base + "/system?token=private#/auth?code=private", route=("path", "/system"))
+            with TemporaryDirectory() as tmp:
+                (Path(tmp) / "screenshots").mkdir()
+                pair = list(capture_target(driver, dict(target, url=base + "/ablestack?deployed"),
+                                           Path(tmp), "Cube#1", None))
+                check([r.get("png") for r in pair] == ["screenshots/Cube#1-ABLESTACK-클러스터요약.png",
+                                                      "screenshots/Cube#1-ABLESTACK-상태카드.png"]
+                      and all("page" not in r and r["name"].endswith(r["screen"]) for r in pair),
+                      "Europa 요약 및 상태 파일명이나 보고서 제목 오류")
+                direct = dict(cube, url=base + "/ablestack?deployed")
+                with patch("capture_report.capture_page", return_value=(images, None)):
+                    direct_rows = list(capture_target(driver, direct, Path(tmp), "Cube#1", None))
+                for key in ("name", "screen", "png"):
+                    check([r.get(key) for r in direct_rows] == [r[key] for r in pair],
+                          "직접 지정한 ABLESTACK 주소의 캡처 이름 불일치")
+                row, = capture_target(driver, broken, Path(tmp), "Cube", None)
+                stalled = dict(target, url=base + "/ablestack?waiting")
+                pending, = capture_target(driver, stalled, Path(tmp), "Cube", None)
+                check(pending.get("failure_stage") == "ready" and "상태 카드" in pending.get("reason", ""),
+                      "상태를 조회 중인 요약에서 잘못된 캡처 또는 진단")
+            check(row.get("failure_stage") == "ready" and row.get("actual_url") == base + "/system"
+                  and "private" not in json.dumps(row), "실패 단계 또는 안전한 경로 기록 오류")
+        glue = dict(common, kind="glue", url=base)
+        with driver.page(glue):
+            driver.navigate(base + "/language")
+            for mode in ("old", "new", "redirect"):
+                target = next(hash_pages(dict(glue, url=base + "/glue-test?" + mode), GLUE_PAGES))
+                images, _ = capture_page(driver, target)
+                check(first_pixel(images[0]) == READY_RGB, "Glue " + mode)
+    print("Passed Korean header, Europa iframe, failure diagnostics, and both Glue dashboard routes.", flush=True)
+
+
+def verify_terminal_capture(base, playwright):
+    from browser import capture_page, local_driver
+    if playwright:
+        from windows_capture import local_playwright
+        browser_factory = local_playwright
+    else:
+        browser_factory = local_driver
+
+    with browser_factory(8) as driver:
+        target = {"kind": "cockpit", "login_url": base, "route": ("path", "/system/terminal"),
+                  "terminal": True, "ssh": None, "selectors": {}, "settle_seconds": 0.1, "timeout_seconds": 8}
+        with driver.page(target):
+            driver.navigate(f"{base}/terminal-menu-test")
+            url = f"{base}/system/terminal?ssh=&menu=blank"
+            images, _ = capture_page(driver, dict(target, url=url))
+            check(len(images) == 1 and first_pixel(images[0]) == READY_RGB, "직접 연 터미널 증빙 누락")
+        with driver.page(target):
+            driver.navigate(base)
+            images, _ = capture_page(driver, dict(target, url=f"{base}/system/terminal"))
+            check(len(images) == 1 and first_pixel(images[0]) == READY_RGB, "중첩 터미널 증빙 누락")
+        with driver.page(target):
+            driver.navigate(f"{base}/terminal-menu-test")
+            for alias in (None, "scvm1", "ccvm"):
+                url = f"{base}/system/terminal?ssh={alias or ''}&menu=1"
+                images, _ = capture_page(driver, dict(target, url=url, ssh=alias))
+                check(len(images) == 1 and first_pixel(images[0]) == READY_RGB, f"{alias or 'Cube'} 터미널 증빙 누락")
+    print("Cube, SCVM, and CCVM terminal capture passed for direct navigation, the Cockpit menu, and nested canvas.",
+          flush=True)
+
+
 def main():
-    cases = ["hci", "hci-auth-failure", "vm", "standalone", "hci-dashboards", "hci-errors"]
+    cases = ["hci", "hci-auth-failure", "vm", "standalone", "hci-dashboards", "hci-errors", "terminal", "dashboards"]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("selftest-output"))
     parser.add_argument("--case", choices=cases, action="append", help="지정한 시나리오만 시험합니다.")
@@ -299,6 +626,12 @@ def main():
         unreachable = f"http://127.0.0.1:{unused.getsockname()[1]}/"
         try:
             for case in selected:
+                if case == "dashboards":
+                    verify_dashboard_capture(base, args.playwright)
+                    continue
+                if case == "terminal":
+                    verify_terminal_capture(base, args.playwright)
+                    continue
                 config, expected = scenario_config(case, base, password, token, unreachable)
                 with_evidence = case == "hci-errors" and source_png is not None
                 if with_evidence:

@@ -5,7 +5,6 @@ from contextlib import ExitStack, contextmanager, suppress
 from functools import partial
 import os
 import re
-import subprocess
 import sys
 
 try:
@@ -13,9 +12,9 @@ try:
 except (ImportError, OSError):
     sync_playwright = None
 
-from browser import CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
+from browser import ACCEPT_LANGUAGE, CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
 from capture_report import run_cli
-from console_text import console_reason, console_text
+from console_text import console_reason, console_text, print_application_version
 
 BRANDED_BROWSERS = {"chrome": ("chrome", "Google Chrome"), "edge": ("msedge", "Microsoft Edge")}
 
@@ -44,6 +43,7 @@ class PlaywrightDriver:
             context = self.browser.new_context(
                 viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
                 locale="ko-KR", accept_downloads=False,
+                extra_http_headers={"Accept-Language": ACCEPT_LANGUAGE},
                 ignore_https_errors=target.get("allow_untrusted_tls", False),
             )
             context.set_default_timeout(self.timeout * 1000)
@@ -105,9 +105,15 @@ class PlaywrightDriver:
             with suppress(Error):
                 element.dispose()
 
+    def set_viewport(self, width, height):
+        try:
+            self.tab.set_viewport_size({"width": width, "height": height})
+        except Error as exc:
+            raise browser_error(exc) from None
+
     def screenshot(self, clip=None):
         try:
-            return self.tab.screenshot(type="png", full_page=clip is not None, clip=clip)
+            return self.tab.screenshot(type="png", clip=clip)
         except Error as exc:
             raise browser_error(exc) from None
 
@@ -148,24 +154,21 @@ def launch_browser(chromium, timeout, choice="auto"):
             if choice != "auto":
                 raise CaptureError(f"{name} 설치 경로를 찾지 못했습니다. 브라우저를 설치하거나 --browser auto로 실행하세요.") from None
         else:
-            print(console_text(f"설치된 {name} 사용", f"Using installed {name}"), flush=True)
+            print(console_text(f"설치된 {name} {browser.version} 사용", f"Using installed {name} {browser.version}"), flush=True)
             return browser
 
+    executable = os.environ.get("ABLESTACK_CAPTURE_BROWSER")
+    if not executable:
+        raise CaptureError("검증된 캡처용 Chromium을 찾지 못했습니다. CaptureReport에서 다시 실행하세요.")
     try:
-        browser = chromium.launch(**options)
-    except Error as exc:
-        if "Executable doesn't exist at" not in exc.message:
-            raise CaptureError("캡처용 Chromium을 시작하지 못했습니다. 실행 권한과 보안 정책을 확인합니다.") from None
-        if os.environ.get("ABLESTACK_OFFLINE") == "true":
-            raise CaptureError("EXE에 포함된 Chromium의 설치 경로를 찾지 못했습니다.") from None
-        print(console_text("캡처용 Chromium 다운로드 중", "Downloading the Chromium capture browser"), flush=True)
-        try:
-            subprocess.run([sys.executable, "-X", "utf8", "-B", "-m", "playwright",
-                            "install", "chromium", "--only-shell"], check=True)
-            browser = chromium.launch(**options)
-        except (Error, OSError, subprocess.CalledProcessError):
-            raise CaptureError("Chromium 다운로드 또는 실행에 실패했습니다. 인터넷 연결과 프록시 설정을 확인한 뒤 다시 실행합니다.") from None
-    print(console_text("캡처용 Chromium 사용", "Using the Chromium capture browser"), flush=True)
+        browser = chromium.launch(executable_path=executable, **options)
+    except Error:
+        raise CaptureError("캡처용 Chromium을 시작하지 못했습니다. 실행 권한과 보안 정책을 확인합니다.") from None
+    if browser.version != os.environ.get("ABLESTACK_CAPTURE_BROWSER_VERSION"):
+        with suppress(Error):
+            browser.close()
+        raise CaptureError("실제로 시작한 Chromium 버전이 다릅니다. CaptureReport를 다시 설치합니다.")
+    print(console_text(f"캡처용 Chromium {browser.version} 사용", f"Using capture Chromium {browser.version}"), flush=True)
     return browser
 
 
@@ -176,6 +179,7 @@ def local_playwright(timeout, choice="auto"):
     try:
         with sync_playwright() as playwright:
             browser = launch_browser(playwright.chromium, timeout, choice)
+            print_application_version()
             try:
                 yield PlaywrightDriver(browser, timeout)
             finally:

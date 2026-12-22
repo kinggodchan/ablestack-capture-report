@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 from urllib.parse import urljoin, urlsplit
 
 from capture_pages import WALL_DASHBOARDS, expand_pages
@@ -11,11 +12,11 @@ from capture_pages import WALL_DASHBOARDS, expand_pages
 KINDS = {
     "cockpit": ("Cube · 호스트 콘솔", "https", 19090, "/"),
     "glue": ("Glue · 스토리지 대시보드", "https", 18443, "/"),
-    "mold": ("Mold · 클라우드 대시보드", "http", 18080, "/client/"),
+    "mold": ("Mold · 클라우드 대시보드", "https", 18443, "/client/"),
     "wall": ("Wall · 모니터링 대시보드", "https", 18081, "/"),
 }
 FIELDS = {"name", "ip", "port", "url", "login_url", "account", "selectors", "ready_text",
-          "allow_untrusted_tls", "settle_seconds", "timeout_seconds", "domain", "expected_route", "scheme"}
+          "allow_untrusted_tls", "settle_seconds", "timeout_seconds", "domain", "expected_route"}
 # 이전 설정 파일의 SCVM 별칭 키를 허용하고 대상 목록을 만들 때 제거합니다.
 DETAIL_FIELDS = {"cockpit": {"scvm_ssh"}, "wall": {"dashboards", "vm_group"}}
 SELECTORS = {"user", "password", "submit", "domain", "ready", "busy", "frame",
@@ -73,11 +74,16 @@ def host_url(kind, ip, port=None, scheme=None):
     except ValueError:
         raise ValueError("IPv4 또는 IPv6 주소를 확인합니다.") from None
     _, default_scheme, default_port, path = KINDS[kind]
-    scheme = scheme or default_scheme
+    # Older Diplo settings may specify just the Mold port. Explicit choices take priority.
+    if kind == "mold":
+        if port == 8080 and scheme is None:
+            scheme = "http"
+        if scheme == "http" and port is None:
+            port = 8080
     if port is None:
         port = default_port
     host = f"[{address}]" if address.version == 6 else str(address)
-    return f"{scheme}://{host}:{port}{path}"
+    return f"{scheme or default_scheme}://{host}:{port}{path}"
 
 
 def account_password(account):
@@ -118,10 +124,34 @@ def site_overview(data):
     return result
 
 
+def europa_mold_endpoint(url, login, item, version, targets):
+    """Enforce the selected Europa origin, keeping legacy unversioned presets compatible."""
+    parts = urlsplit(url)
+    if version == "diplo":
+        return url, login
+    if not version:
+        # With no version, recognize only the original Europa Cockpit preset.
+        if parts.port != 18080 or parts.path.rstrip("/") != "/client" or parts.query or parts.fragment:
+            return url, login
+        if parts.scheme == "https" and ("url" in item or "scheme" in item):
+            return url, login
+        if {origin(t["url"])[2] for t in targets if t["kind"] == "cockpit"} != {19090}:
+            return url, login
+        parts = parts._replace(path="/client/")
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    _, scheme, port, _ = KINDS["mold"]
+    netloc = f"{host}:{port}"
+    if urlsplit(login).hostname == parts.hostname and (version or origin(login)[2] == parts.port):
+        login = urlsplit(login)._replace(scheme=scheme, netloc=netloc).geturl()
+    return parts._replace(scheme=scheme, netloc=netloc).geturl(), login
+
+
 def load(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    data = json.load(sys.stdin) if path == "-" else json.loads(Path(path).read_text(encoding="utf-8-sig"))
     require(isinstance(data, dict), "최상위 JSON 객체를 확인합니다.")
     mode = str(data.get("deployment_type", "")).lower()
+    version = str(data.get("ablestack_version", "")).lower()
+    require(version in {"", "europa", "diplo"}, "ablestack_version은 Europa 또는 Diplo입니다.")
     require(mode in {"hci", "vm", "standalone"}, "deployment_type은 hci, vm, standalone 중 하나입니다.")
     details = data.get("capture_details", False)
     require(type(details) is bool, "capture_details는 true 또는 false입니다.")
@@ -160,6 +190,8 @@ def load(path):
     mold_host = None
     for kind, item in entries:
         fields = FIELDS | DETAIL_FIELDS.get(kind, set())
+        if kind == "mold":
+            fields = fields | {"scheme"}
         require(isinstance(item, dict) and not (set(item) - fields), f"{kind} 항목 또는 키를 확인합니다.")
         if details and kind == "wall":
             validate_wall_details(item)
@@ -172,8 +204,8 @@ def load(path):
             require(type(port) is int and 1 <= port <= 65535, f"{name}의 port에 1~65535 사이의 정수를 입력합니다.")
         scheme = item.get("scheme")
         if "scheme" in item:
-            require("url" not in item, f"{name}의 scheme은 url 안에 입력합니다.")
-            require(scheme in {"http", "https"}, f"{name}의 scheme에 http 또는 https를 입력합니다.")
+            require(scheme in ("http", "https") and "url" not in item,
+                    "Mold의 scheme은 IP와 함께 http 또는 https로 지정합니다.")
         ip = item.get("ip")
         if kind == "wall" and wall_uses_ccvm:
             ip = ccvm_ip or mold_host
@@ -186,6 +218,8 @@ def load(path):
             login = parts._replace(path="/" if kind == "cockpit" else parts.path, fragment="").geturl()
         if "login_url" in item:
             login = endpoint(item["login_url"])
+        if kind == "mold":
+            url, login = europa_mold_endpoint(url, login, item, version, targets)
         require(origin(url) == origin(login), f"{name}의 url과 login_url은 동일한 사이트여야 합니다.")
         selectors = item.get("selectors", {})
         require(isinstance(selectors, dict) and set(selectors) <= SELECTORS, f"{name}의 selectors 키를 확인합니다.")

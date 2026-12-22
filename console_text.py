@@ -1,6 +1,7 @@
 """Translate console messages while preserving the labels stored in reports."""
 
 import os
+from pathlib import Path
 import re
 
 
@@ -8,6 +9,8 @@ ENGLISH = os.environ.get("ABLESTACK_CONSOLE_LANGUAGE", "").strip().lower() == "e
 
 SCREEN_NAMES = {
     "ABLESTACK": "ABLESTACK",
+    "ABLESTACK 클러스터 요약": "ABLESTACK Cluster Summary",
+    "ABLESTACK 상태 카드": "ABLESTACK Status Cards",
     "Zone": "Zone",
     "Pod": "Pod",
     "개요": "Overview",
@@ -59,11 +62,20 @@ ERRORS = {
     "브라우저 PNG 응답": "Could not read the screenshot returned by the browser.",
     "브라우저 오류": "A browser command failed. Check the browser version, URL, and page selectors.",
     "화면 로딩 시간 초과.": "The page did not load in time. Check the URL, readiness condition, and timeout.",
+    "Cockpit에서 ABLESTACK 메뉴가": "Cockpit did not open the ABLESTACK page. Check the URL and menu permissions.",
+    "ABLESTACK 화면 대기 시간 초과.": "ABLESTACK timed out. Check for status cards below the cluster summary or the deployment steps.",
+    "ABLESTACK 클러스터 요약 또는": "The ABLESTACK cluster summary or status cards did not fit in the capture area.",
     "Wall 대시보드 주소가 일치하지": "The Wall dashboard address did not match. Check its UID and account permissions.",
     "Wall 패널 로딩 시간 초과.": "Wall dashboard panels timed out. Check the dashboard data sources.",
     "Wall 대시보드는 열렸지만": "The Wall dashboard opened, but no rendered panels were found.",
     "Wall 화면 로딩 시간 초과.": "The Wall dashboard did not load in time.",
+    "Cockpit 터미널 주소를 열지": "Could not open the Cockpit terminal route. Check the login session and terminal menu.",
+    "Cockpit 터미널에 필요한 WebGL2": "The capture browser could not initialize WebGL2 for the Cockpit terminal.",
+    "Cockpit 터미널 페이지는 열렸으나": "The Cockpit terminal page opened, but its input area did not render.",
+    "Cockpit 터미널은 열렸으나": "The Cockpit terminal opened, but its initial shell output could not be read.",
+    "Cockpit 터미널 입력 영역을": "Could not find the Cockpit terminal input. Check whether the terminal opens in Cube.",
     "Cockpit 터미널에 명령을": "Could not enter commands in the Cockpit terminal.",
+    "터미널 명령 완료를": "Could not confirm that the terminal commands completed.",
     "SSH 또는 패키지 조회 실패.": "SSH or package query failed. Check the Cube SSH keys, host key, and aspkg.",
     "터미널 명령 실패.": "A terminal command failed. Check permissions for uname and aspkg on the Cube.",
     "캡처용 터미널 화면이 변경": "The terminal changed during capture.",
@@ -92,6 +104,11 @@ ERRORS = {
 
 def console_text(korean, english):
     return english if ENGLISH else korean
+
+
+def print_application_version():
+    version = Path(__file__).with_name("VERSION").read_text(encoding="ascii").strip()
+    print(f"ablestack-capture-report v{version}", flush=True)
 
 
 def console_name(entry):

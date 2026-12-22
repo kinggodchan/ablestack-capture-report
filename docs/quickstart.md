@@ -1,8 +1,8 @@
 # Windows에서 처음 보고서 만들기
 
-[프로젝트 홈](../README.md) · [v1.4.5 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.5) · [운영·개발 참고서](reference.md)
+[프로젝트 홈](../README.md) · [v1.4.17 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.17) · [운영·개발 참고서](reference.md)
 
-`CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **`report.pptx`** 파일이 만들어집니다. PPTX는 PowerPoint로 열 수 있는 보고서입니다.
+`CaptureReport.exe`를 실행하고 화면의 질문에 답하면 **Word 보고서 `report.docx`**와 **PowerPoint 보고서 `report.pptx`**가 만들어집니다. 보고서를 생성하는 PC에 Word나 PowerPoint를 설치할 필요는 없습니다.
 
 ## 1. 시작 전에 준비하기
 
@@ -10,24 +10,24 @@
 - **장비 주소와 로그인 정보**를 준비하세요. 아래 표에서 현장에 있는 서비스의 IP, 아이디, 비밀번호를 담당자에게 확인합니다.
 - **현장 구성 종류와 호스트 수**를 알아 둡니다. 호스트는 Cube 관리 화면이 있는 서버 한 대를 뜻합니다. HCI, VM, Standalone 중 현장 구성을 모르겠으면 담당자에게 확인하세요.
 
-Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2022에서는 v1.4.2 EXE로 폐쇄망 모드의 PPTX 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 해당 환경에서 실행 테스트가 필요합니다.
+Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전에서는 해당 환경에서 실행 테스트가 필요합니다.
 
-| 이름 | 쉽게 말하면 | 기본 포트 |
-| --- | --- | --- |
-| Cube | 각 서버를 관리하는 화면 | `19090` |
-| Mold | 가상머신과 네트워크를 관리하는 화면 | `18080` |
-| Wall | 서버와 가상머신의 상태를 보는 화면 | `18081` |
-| Glue | HCI의 저장 장치를 관리하는 화면 | `18443` |
+| 이름 | 쉽게 말하면 | Europa | Diplo |
+| --- | --- | --- | --- |
+| Cube | 각 서버를 관리하는 화면 | HTTPS `19090` | HTTPS `9090` |
+| Mold | 가상머신과 네트워크를 관리하는 화면 | HTTPS `18443` 고정 | HTTP `8080`, HTTPS 선택 가능 |
+| Wall | 서버와 가상머신의 상태를 보는 화면 | HTTPS `18081` | HTTPS `8081` |
+| Glue | HCI의 저장 장치를 관리하는 화면 | HTTPS `18443` | HTTPS `8443` |
 
 IP는 장비의 주소이고, 포트는 같은 주소에서 어느 서비스에 접속할지 고르는 번호입니다. 주소가 `192.0.2.11:19090`이면 IP에는 `192.0.2.11`을, 포트에는 `19090`을 입력합니다. 여기 나온 주소는 문서용 예시입니다.
 
 ## 2. EXE 다운로드하기
 
-1. [v1.4.5 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.5/CaptureReport.exe)를 받습니다.
+1. [v1.4.17 CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.17/CaptureReport.exe)를 받습니다.
 2. 바탕 화면이나 문서 폴더에 `ABLESTACK-Report` 폴더를 만들고 EXE를 넣습니다. 이미 사용 중이라면 작업 폴더의 EXE를 새 파일로 교체합니다.
 3. **폐쇄망**에서는 인터넷이 되는 PC에서 먼저 받은 뒤, 현장에서 허용하는 방법으로 관리 PC에 옮깁니다. EXE에는 실행에 필요한 패키지가 들어 있습니다.
 
-Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 릴리스에 적힌 **SHA-256**과 아래 명령이 보여 주는 값을 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
+Edge가 *isn't commonly downloaded*라고 표시하면 릴리스 페이지에서 받은 파일인지 확인하세요. 파일이 맞는지 확인하려면 아래 명령이 보여 주는 값을 릴리스의 SHA-256 파일과 비교하세요. SHA-256은 파일마다 계산할 수 있는 확인 번호입니다. 명령은 EXE가 있는 폴더의 PowerShell에서 실행합니다. [CaptureReport.exe SHA-256](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.17/CaptureReport.exe.sha256) · [Microsoft SmartScreen 안내](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-security-smartscreen)
 
 ```powershell
 Get-FileHash .\CaptureReport.exe -Algorithm SHA256
@@ -40,6 +40,7 @@ Get-FileHash .\CaptureReport.exe -Algorithm SHA256
 | 화면에서 물어보는 것 | 입력하는 방법 |
 | --- | --- |
 | 구성 유형 | `1` HCI, `2` VM, `3` Standalone 중 현장 종류를 입력합니다. |
+| ABLESTACK 버전 | 구성 유형을 고른 다음 Windows에서는 현장 버전에 맞춰 `1` Europa 또는 `2` Diplo를 직접 입력합니다. |
 | 폐쇄망에서 실행할까요? | 인터넷에 연결할 수 없는 현장이면 `y`, 인터넷 연결 방식으로 패키지를 준비하려면 `n`을 입력합니다. |
 | Windows 버전 | 보통 `auto`를 선택합니다. Windows 10 호환성 모드를 직접 고를 땐 `10`, Windows 11 모드는 `11`입니다. Windows Server에서는 `auto`로 시작하세요. |
 | 캡처 브라우저 | `3` 자동부터 사용하세요. `1`은 Chrome, `2`는 Edge입니다. 직접 고르면 해당 브라우저가 PC에 설치되어 있어야 합니다. |
@@ -48,57 +49,71 @@ Get-FileHash .\CaptureReport.exe -Algorithm SHA256
 | 신뢰되지 않는 HTTPS 인증서 | 기본값은 `y`입니다. 설치 현장에서 승인한 장비의 인증서를 허용해야 할 때 사용합니다. 인증서를 검사하려면 `n`을 선택하세요. |
 | Cube 공통 계정 | 모든 Cube가 같은 아이디와 비밀번호를 쓰면 `y`, 서버마다 다르면 `n`입니다. `n`을 선택하면 서버별 계정을 입력합니다. |
 | 마스터 호스트 | 서버가 여러 대면 그중 어떤 서버에서 CCVM에 접속하는지 번호로 선택합니다. 모르면 현장 담당자에게 물어보세요. |
-| Mold IP와 Wall 포트 | Mold IP에 CCVM 주소를 입력합니다. 현장에서 보안 설정으로 Mold를 `https://`로 접속하면 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하고, 그 현장의 Mold 포트를 입력합니다. 평소처럼 `http://`로 접속하면 Enter를 누릅니다. Wall은 Mold IP를 같이 쓰므로 Wall 포트와 로그인 정보만 입력합니다. |
+| Mold 접속 방식 | Europa는 HTTPS `18443`으로 고정됩니다. IP를 입력한 다음 아이디와 비밀번호를 입력하세요. Diplo에서는 접속 방식과 포트를 묻습니다. Enter를 누르면 HTTP를 사용하며 기본 포트는 `8080`입니다. HTTPS를 사용하는 현장은 `https`를 입력하고 포트를 확인하세요. |
+| Mold IP와 Wall 포트 | Mold IP에 CCVM 주소를 입력합니다. Wall은 이 IP를 같이 쓰므로 Wall 포트와 로그인 정보만 입력합니다. |
 | Glue IP와 계정 | HCI에서만 나옵니다. 브라우저에서 평소 접속하는 Glue 대시보드 주소의 IP와 로그인 정보를 입력합니다. |
 
 IP 질문에는 `192.0.2.11`처럼 IP만 넣고, 포트 질문에 포트 번호를 넣습니다. 기본 포트를 쓰는 곳이면 Enter만 누릅니다. 비밀번호 입력 중에는 글자가 화면에 표시되지 않습니다. 입력을 마치고 Enter를 누르면 됩니다.
 
-> **HCI 또는 CCVM 터미널 캡처**
+> **Cube·SCVM·CCVM 터미널 캡처**
+>
+> Diplo에서는 터미널 주소를 먼저 열고, 셸 입력이 준비되지 않을 때 Cockpit 메뉴로 다시 시도합니다.
+>
+> 세 터미널에서 커널과 패키지에 이어 `java --version`을 조회합니다. Java가 없는 장비에서도 나머지 조회 결과와 화면이 저장됩니다.
 >
 > Cube에서 SCVM과 CCVM에 접속하기 위한 SSH 설정은 현장에 준비되어 있어야 합니다. SSH는 다른 장비의 터미널을 여는 방법입니다. HCI는 입력 순서대로 첫 Cube에서 `scvm1`, 두 번째 Cube에서 `scvm2`를 사용합니다. CCVM은 마스터 Cube에서 `ccvm`을 사용합니다. 화면에 비밀번호나 호스트 키 확인 질문이 뜨면 담당자에게 기존 SSH 설정을 확인해 달라고 하세요.
 
 ## 4. 결과 보고서 열기
 
-입력을 마치면 프로그램이 설정을 `site.json`에 저장하고 캡처를 시작합니다. 처음 실행할 때는 필요한 구성 요소를 준비하는 데 시간이 걸릴 수 있습니다. 캡처가 끝나면 콘솔 마지막에 보고서 경로가 표시됩니다.
+입력을 마치면 바로 캡처를 시작합니다. 입력한 설정과 비밀번호는 이번 실행에서만 사용합니다. 처음 실행할 때는 필요한 구성 요소를 준비하는 데 시간이 걸릴 수 있습니다. 캡처가 끝나면 콘솔 마지막에 보고서 경로가 표시됩니다.
 
-EXE를 넣은 폴더에서 **`output` → 이번 실행 폴더 → `report.pptx`** 순서로 들어갑니다.
+콘솔에서 브라우저 버전 바로 아래에 `ablestack-capture-report v1.4.17`가 표시되는지 확인하세요.
+
+Europa에서 **Cube → ABLESTACK**을 캡처할 때 별도로 누를 버튼은 없습니다. 프로그램이 접힌 요약을 펼치고 그 아래의 상태 카드도 따로 찍습니다. 콘솔에 같은 진행 번호로 ‘클러스터 요약’과 ‘상태 카드’가 한 번씩 나오면 정상입니다.
+
+EXE를 넣은 폴더에서 **`output` → 이번 실행 폴더** 순서로 들어갑니다. 문서로 읽고 편집하려면 `report.docx`를 열고, 슬라이드로 보려면 `report.pptx`를 엽니다.
 
 ```text
 ABLESTACK-Report/
 ├── CaptureReport.exe
-├── site.json
 └── output/
     └── 이번 실행 폴더/
         ├── report.pptx
+        ├── report.docx
         ├── results.json
         └── screenshots/
 ```
 
 | 파일이나 폴더 | 열어 보면 |
 | --- | --- |
-| `report.pptx` | 구축결과서 형식입니다. 표지, 기본 개요, 일정계획, 구성 계획 다음에 화면별 `설치 현황(SW)` 슬라이드가 있으며, 실패한 화면에는 이유가 표시됩니다. |
+| `report.pptx` | 구축결과서 형식입니다. 기본 개요, 일정계획, 구성 계획 다음에 화면별 `설치 현황(SW)` 슬라이드가 있으며, 실패한 화면에는 이유가 표시됩니다. 빨간 `(작성 필요)` 칸과 일정·HW 사양·구성도는 PowerPoint에서 채우세요. |
+| `report.docx` | 본문에서 화면별 확인 목적을 읽고 원본 캡처를 확인할 수 있습니다. 그림 아래에 번호와 화면 이름이 표시됩니다. |
 | `screenshots` | 성공한 캡처의 원본 PNG가 있습니다. `Cube#1-개요.png`처럼 이름으로 화면을 찾습니다. |
 | `results.json` | 각 화면의 캡처 결과와 기록 시간이 들어 있습니다. 메모장으로 열 수 있습니다. |
 
-빨간 `(작성 필요)` 칸과 일정·HW 사양·구성도는 PowerPoint에서 직접 채우세요. [보고서 구성](../README.md#보고서-예시)
+**첫 번째 Cube를 예로 확인해 보세요.** `screenshots`에서 `Cube#1-ABLESTACK-클러스터요약.png`를 열면 제품과 버전이 보입니다. `Cube#1-ABLESTACK-상태카드.png`에서는 아래쪽 두 장을 포함한 카드 네 개를 함께 볼 수 있습니다. PowerPoint에서는 슬라이드 두 장, Word에서는 그림 두 개를 차례로 찾으세요. Diplo처럼 두 영역이 없는 화면은 한 장만 나옵니다.
+
+두 파일의 표지에는 작업명, 작업자, 구성 유형, 작성 시각이 들어갑니다. 다음 장의 **구축 구성 및 캡처 항목** 표에는 구성 요소, 장비명, IP, 포트, 첨부한 화면이 표시됩니다. 실행할 때 입력한 호스트명과 IP, 포트가 반영되며 포트 입력에서 Enter를 누르면 기본 포트가 표시됩니다. [보고서 예시](../README.md#보고서-예시)
 
 ### 기능 테스트 결과 직접 작성하기
 
-HA(고가용성) 테스트나 네트워크 이중화 테스트 같은 기능 테스트는 작업자가 현장에서 직접 수행합니다. 테스트를 마치면 `report.pptx`를 PowerPoint로 열고 시험 결과를 보고서에 직접 작성하세요.
+HA(고가용성) 테스트나 네트워크 이중화 테스트 같은 기능 테스트는 작업자가 현장에서 직접 수행합니다. 테스트를 마치면 사용할 Word 또는 PowerPoint 보고서에 시험 결과를 직접 작성하세요.
 
-## 5. 다음에도 같은 설정 쓰기
+## 5. 다음에 실행하기
 
-다시 EXE를 열고 **기존 site.json 파일을 사용하시겠습니까?**에 `y`를 입력하면 주소와 계정을 다시 쓸 수 있습니다. 새 현장 정보를 처음부터 입력하려면 `n`을 선택합니다. 새 설정이 저장되면 이전 설정을 `site.backup-*.json`으로 보관합니다.
-
-기존 설정에 포트 번호나 전체 URL이 있으면 그 값을 사용합니다. IP만 적어 둔 항목에는 위 표의 기본 포트를 사용합니다.
-
-IP 한두 개만 바꿀 때는 `site.json`을 우클릭하고 **연결 프로그램 → 메모장**으로 엽니다. 바꿀 값만 수정하고 UTF-8로 저장합니다. 따옴표, 쉼표, 중괄호는 파일 형식을 이루는 문자입니다. 편집이 어렵다면 `n`을 선택해 프로그램의 질문으로 다시 입력하세요. `site.json`과 백업에는 로그인 정보가 들어 있으므로 현장 담당자가 접근하는 폴더에 보관합니다.
+다시 EXE를 열면 설정과 비밀번호를 새로 입력합니다. 이전 버전에서 만든 `site.json`이나 `site.backup-*.json`이 작업 폴더에 있다면 비밀번호가 들어 있을 수 있으니 확인해 정리하세요.
 
 ## 자주 막히는 곳
 
+Cube 화면은 자동으로 한국어를 요청합니다. 콘솔에서 영어를 사용해도 같은 방식으로 동작합니다. Diplo와 Europa의 ABLESTACK 화면, Glue의 대시보드와 개요 경로는 프로그램이 구분합니다.
+
+화면이 빠졌다면 `results.json`을 메모장으로 열고 `"status": "failed"`를 찾으세요. `reason`은 오류 내용, `failure_stage`는 멈춘 단계입니다. `actual_url`이 있으면 수동으로 열었던 화면과 비교하세요. [단계별 확인 방법](reference.md#설정-확인과-linux-실행)
+
 | 보이는 문제 | 먼저 확인할 것 |
 | --- | --- |
-| **주소에 연결할 수 없음** | 같은 PC의 브라우저에서 해당 서비스 주소를 열어 봅니다. IP와 포트를 각각 확인합니다. Mold의 기본 주소는 `http://IP:18080/client/`이며 HTTPS로 바꾼 현장은 `https://IP:포트/client/`입니다. Wall의 기본 주소는 `https://IP:18081/login`입니다. |
+| **Europa에서 ABLESTACK 화면만 빠짐** | 같은 계정으로 해당 호스트의 Cube에 로그인해 **ABLESTACK** 메뉴를 여세요. `[route]`가 뜨면 메뉴 접근 권한과 주소를 확인하세요. `[ready]`가 뜨면 요약 아래의 상태 카드가 모두 ‘확인 중’으로 남아 있는지 확인하세요. |
+| **Mold 화면이 모두 빠짐** | Europa에서는 같은 PC에서 `https://CCVM-IP:18443/client/`가 열리는지 확인하세요. CCVM-IP는 입력한 Mold IP로 바꾸세요. 이전 설정 파일을 쓴다면 [주소 보정 조건](reference.md#europa-mold-주소-보정)을 확인하세요. Diplo의 기본값은 HTTP와 포트 `8080`입니다. |
+| **주소에 연결할 수 없음** | 같은 PC의 브라우저에서 해당 서비스 주소를 열어 봅니다. IP와 포트를 각각 확인합니다. 선택한 ABLESTACK 버전과 표의 기본 주소가 맞는지 확인합니다. |
 | **인증서 오류** | 접속하려던 현장 장비와 주소가 맞는지 확인합니다. 승인된 인증서를 쓰는지 담당자에게 문의하세요. |
 | **로그인 실패** | 브라우저에서 같은 아이디와 비밀번호로 로그인해 봅니다. 서비스별 계정이 맞는지 확인합니다. |
 | **Wall이나 목록 화면 로딩 시간 초과** | 브라우저에서 해당 메뉴가 열리고 데이터가 표시되는지 확인합니다. 계속 실패하면 `results.json`의 화면 이름과 오류 문구를 확인합니다. |

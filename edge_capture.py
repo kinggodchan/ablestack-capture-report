@@ -12,8 +12,8 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import time
 
-from browser import CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
-from console_text import console_text
+from browser import ACCEPT_LANGUAGE, CONNECTION_ERRORS, FORM, FRAMES, CaptureError, DriverError, check_origin
+from console_text import console_text, print_application_version
 
 
 class DevToolsPipe:
@@ -101,10 +101,10 @@ class EdgeDriver:
             tab = self.command("Target.createTarget", {"url": "about:blank", "browserContextId": context})["targetId"]
             self.session = self.command("Target.attachToTarget", {"targetId": tab, "flatten": True})["sessionId"]
             self.command("Page.enable")
+            self.command("Network.enable")
+            self.command("Network.setExtraHTTPHeaders", {"headers": {"Accept-Language": ACCEPT_LANGUAGE}})
             self.command("Page.setLifecycleEventsEnabled", {"enabled": True})
-            self.command("Emulation.setDeviceMetricsOverride", {
-                "width": 1920, "height": 1080, "deviceScaleFactor": 1, "mobile": False,
-            })
+            self.set_viewport(1920, 1080)
             self.command("Security.setIgnoreCertificateErrors", {"ignore": target.get("allow_untrusted_tls", False)})
             self.connection.request("Browser.setDownloadBehavior", {"behavior": "deny", "browserContextId": context},
                                     timeout=self.timeout)
@@ -190,10 +190,15 @@ class EdgeDriver:
                     return result
         return None
 
+    def set_viewport(self, width, height):
+        self.command("Emulation.setDeviceMetricsOverride", {
+            "width": width, "height": height, "deviceScaleFactor": 1, "mobile": False,
+        })
+
     def screenshot(self, clip=None):
         params = {"format": "png"}
         if clip is not None:
-            params.update(captureBeyondViewport=True, clip={**clip, "scale": 1})
+            params.update(captureBeyondViewport=False, clip={**clip, "scale": 1})
         try:
             return base64.b64decode(self.command("Page.captureScreenshot", params)["data"], validate=True)
         except (KeyError, ValueError, TypeError):
@@ -253,8 +258,11 @@ def local_edge(timeout):
                         raise DriverError("Edge 테스트 탭 준비 실패")
             except DriverError:
                 raise CaptureError("Edge DevTools를 시작하지 못했습니다. Edge 버전과 실행 정책을 확인합니다.") from None
-            print(console_text("설치된 Microsoft Edge 사용 (DevTools 대체 모드)",
-                               "Using installed Microsoft Edge (DevTools fallback mode)"), flush=True)
+            product = connection.request("Browser.getVersion", timeout=timeout).get("product", "")
+            name = "Microsoft Edge " + product.partition("/")[2] if "/" in product else "Microsoft Edge"
+            print(console_text(f"설치된 {name} 사용 (DevTools 대체 모드)",
+                               f"Using installed {name} (DevTools fallback mode)"), flush=True)
+            print_application_version()
             yield driver
         finally:
             with suppress(DriverError):

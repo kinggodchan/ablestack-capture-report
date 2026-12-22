@@ -1,46 +1,47 @@
 # 운영·개발 참고서
 
-[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.5 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.5)
+[프로젝트 홈](../README.md) · [Windows 처음 사용하기](quickstart.md) · [Linux 설치 가이드](rocky9.md) · [v1.4.17 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.17)
 
 ## Windows EXE 설정과 명령줄
 
-지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2022에서는 v1.4.2 EXE로 폐쇄망 모드의 PPTX 생성을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
+지원 대상은 Windows 10 이상과 Windows Server 2019 이상의 x64 환경입니다. Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다.
 
-관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. EXE 옆에 `site.json`이 없으면 더블클릭할 때 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 선택하고 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 HTTPS 사용 여부, 포트, 서비스 계정을 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
+관리 화면에 접속할 수 있는 Windows x64 PC에 `CaptureReport.exe`를 복사합니다. 더블클릭할 때마다 현장 설정 화면이 열립니다. HCI, VM, Standalone 중 하나를 고른 직후 `1` Europa 또는 `2` Diplo를 선택합니다. 이어서 폐쇄망 여부, Windows 버전, 캡처용 브라우저를 입력합니다. 호스트 수, Cube별 IP와 포트, 마스터 호스트, Mold IP와 서비스 계정을 입력합니다. Europa의 Mold는 HTTPS `18443`으로 고정되며 Diplo에서는 접속 방식과 포트도 입력합니다. Wall은 Mold에 입력한 CCVM IP를 사용하며 포트와 계정을 입력합니다. Cube 계정을 호스트마다 다르게 쓰면 각 호스트의 이름, IP, 포트, 아이디, 비밀번호를 차례로 입력합니다. HCI에서는 Glue의 IP·포트·계정도 입력합니다. SCVM 접속은 호스트 순서에 따라 정해진 SSH 별칭을 사용합니다.
 
-포트에서 Enter를 누르면 Cube `19090`, Glue `18443`, Mold `18080`, Wall `18081`을 사용합니다. 현장 포트가 다르면 직접 입력합니다. 기존 `site.json`에 포트 번호나 전체 URL을 적어 둔 경우 그 값을 사용하고, 포트를 생략한 IP 설정에는 새 기본값을 적용합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
+포트 입력란에서 Enter를 누르면 [선택한 ABLESTACK 버전의 기본 포트](../README.md#기본-접속-포트)를 사용합니다. 현장 포트가 다르면 직접 입력합니다. IP는 IPv4 또는 IPv6 주소를 입력합니다.
 
 새 현장 설정에서 신뢰되지 않는 HTTPS 인증서 허용의 기본값은 `y`입니다. 인증서 검증을 적용하려면 `n`을 입력합니다.
 
-작업명과 작업자는 보고서 표지에 표시합니다. 입력을 마치면 EXE 옆에 `site.json`을 저장하고 캡처를 시작합니다. 비밀번호는 입력할 때 숨겨지며 설정 JSON에 평문으로 저장됩니다. `site.json`이 있는 폴더에서 EXE를 더블클릭하면 기존 설정을 사용할지 묻습니다. 기존 설정을 사용하면 폐쇄망 여부와 Windows 버전의 기본값을 확인하고 이번 실행에 사용할 값을 고릅니다. 기존 설정에 작업자가 없으면 이번 보고서에 사용할 작업자를 입력합니다. `n`으로 새 입력을 완료하면 기존 파일을 `site.backup-*.json`으로 보관합니다. PPTX, 원본 PNG, 대상별 결과는 EXE 옆 `output/<실행번호>/`에 저장됩니다.
+작업명과 작업자는 보고서 첫 페이지에 표시합니다. 입력이 끝나면 바로 캡처를 시작합니다. 입력한 설정과 비밀번호는 표준 입력 파이프로 캡처 프로그램에 전달해 이번 실행에만 사용합니다. DOCX, PPTX, 원본 PNG, 대상별 결과는 EXE 옆 `output/<실행번호>/`에 저장됩니다.
 
-`CaptureReport.exe`에는 Python, Playwright, greenlet, 캡처용 Chromium과 브라우저 지원 파일이 들어 있습니다. 패키지는 실행 파일 끝의 ZIP에 저장되며, 폐쇄망 모드에서 사용자 캐시에 설치할 때 읽습니다. 인터넷 연결 모드는 필요한 패키지를 처음 사용할 때 공식 배포처에서 내려받습니다. 두 모드 모두 패키지의 SHA-256을 확인하고 설치한 파일을 재사용합니다. Windows 10 모드의 자동 브라우저 선택은 Edge, Chrome 순이며 Windows 11 모드는 Chrome, Edge 순입니다. 둘 다 없으면 캡처용 Chromium을 사용합니다. 관리자 권한이나 ChromeDriver는 필요하지 않습니다.
+`CaptureReport.exe`에는 Python, Playwright, greenlet, 캡처용 Chromium과 브라우저 지원 파일이 들어 있습니다. 패키지는 실행 파일 끝의 ZIP에 저장되며, 폐쇄망 모드에서 사용자 캐시에 설치할 때 읽습니다. 인터넷 연결 모드는 필요한 패키지를 처음 사용할 때 공식 배포처에서 내려받습니다. 두 모드 모두 설치용 압축 파일의 SHA-256을 확인합니다. 이후 실행에서도 보관된 프로그램 파일과 패키지의 전체 파일 목록과 SHA-256을 검사하고, 검증에 실패한 캐시는 검증된 원본으로 새로 준비합니다. Windows 10 모드의 자동 브라우저 선택은 Edge, Chrome 순이며 Windows 11 모드는 Chrome, Edge 순입니다. 둘 다 없으면 캡처용 Chromium을 사용합니다. 관리자 권한이나 ChromeDriver는 필요하지 않습니다.
 
 콘솔은 현재 Windows 사용자의 표시 언어가 한국어이면 한국어, 그 외에는 영어로 표시됩니다. 한국어 Windows에서도 영어 콘솔이 필요하면 PowerShell에서 `$env:ABLESTACK_CONSOLE_LANGUAGE = "en"`을 실행한 뒤 EXE를 실행합니다.
 
 Windows 버전은 `auto`로 감지하거나 `10`, `11`을 지정할 수 있습니다. Windows 10 모드에서 브라우저가 자동 또는 Edge로 설정되어 있고 Playwright를 시작하지 못하면, 설치된 Microsoft Edge를 DevTools 대체 모드로 시작합니다. 캡처 전용 프로필과 로컬 프로세스 간 파이프를 사용합니다. 대체 모드에서는 `설치된 Microsoft Edge 사용 (DevTools 대체 모드)`가 표시됩니다.
 
-기존 `site.json`의 최상위에 `browser`, `network_mode`, `windows_version`을 설정할 수 있습니다. 통합 EXE에서 값이 생략된 경우 폐쇄망과 Windows 자동 감지를 기본으로 사용합니다. 명령줄의 `--browser`, `--network`, `--windows`는 해당 설정을 이번 실행에 우선 적용합니다. Chrome 또는 Edge를 직접 지정하면 해당 브라우저의 설치가 필요합니다.
+명령줄의 `--browser`, `--network`, `--windows`로 이번 실행에 사용할 브라우저, 폐쇄망 여부, Windows 호환 모드를 지정할 수 있습니다. 통합 EXE의 기본값은 브라우저 자동 선택, 폐쇄망, Windows 버전 자동 감지입니다. Chrome 또는 Edge를 직접 지정하면 해당 브라우저의 설치가 필요합니다.
 
-PowerShell에서 패키지를 미리 준비하거나, 설정 파일과 결과 폴더를 직접 지정할 수 있습니다. `--configure`는 입력 화면을 열어 새 설정 파일만 저장합니다.
+PowerShell에서 패키지를 미리 준비하거나, 이번 실행의 입력 옵션과 결과 폴더를 지정할 수 있습니다.
 
 ```powershell
 .\CaptureReport.exe --install
 .\CaptureReport.exe --install --network offline --windows 10
 .\CaptureReport.exe --install --network online --windows auto
-.\CaptureReport.exe --configure --config .\site-new.json
 .\CaptureReport.exe --browser edge
 .\CaptureReport.exe --browser chrome
 .\CaptureReport.exe --operator "홍길동"
-.\CaptureReport.exe --config .\site.json --check
-.\CaptureReport.exe --config .\site.json --out .\output
+.\CaptureReport.exe --check
+.\CaptureReport.exe --out .\output
 ```
 
-캐시는 `%LOCALAPPDATA%\ABLESTACK\CaptureReport`에 있습니다. 먼저 패키지 설치 여부를 확인하며, 같은 버전의 필수 파일이 준비되어 있으면 설치를 건너뜁니다. 캡처 프로그램 파일과 패키지는 별도로 저장하므로 EXE를 업데이트해도 같은 버전의 패키지를 재사용합니다. 인터넷 연결 모드에서는 패키지 준비에 Python 배포 서버, PyPI 파일 서버와 Playwright 브라우저 CDN을 사용합니다.
+캐시는 `%LOCALAPPDATA%\ABLESTACK\CaptureReport`에 있습니다. 같은 버전의 캐시는 전체 파일 검증을 통과하면 재사용합니다. 캡처 프로그램 파일과 패키지는 별도로 저장하므로 EXE를 업데이트해도 같은 버전의 패키지를 재사용합니다. 인터넷 연결 모드에서는 패키지 준비에 Python 배포 서버, PyPI 파일 서버와 Playwright 브라우저 CDN을 사용합니다.
 
 ## 소스에서 Windows EXE 빌드
 
 Go 1.23 이상과 Python 3를 준비합니다. macOS와 Linux에서도 다음 명령으로 Windows x64 실행 파일을 만들 수 있습니다. 내장 패키지를 처음 준비할 때는 인터넷 연결이 필요합니다.
+
+저장소의 [VERSION](../VERSION) 파일은 빌드할 RPM과 Windows·Linux 캡처 콘솔에 표시할 프로그램 버전을 지정합니다.
 
 ```bash
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags offline -trimpath -ldflags="-s -w" -o dist/.CaptureReport-launcher.exe .
@@ -49,15 +50,17 @@ python3 prepare_offline_packages.py --launcher dist/.CaptureReport-launcher.exe 
 
 ## Linux에서 실행 준비
 
-Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](rocky9.md)을 사용합니다. RPM 설치 후 작업 폴더에서 `/usr/share/ablestack/CaptureReport.sh`를 실행합니다. 필요한 패키지는 내장된 로컬 저장소에서 준비하며, 이어서 기존 설정을 사용할지 묻거나 새 설정을 터미널로 입력받습니다.
+Rocky Linux 9.8·9.9 기반 x86_64의 폐쇄망 설치에는 [배포용 RPM](rocky9.md)을 사용합니다. RPM 설치 후 작업 폴더에서 `/usr/share/ablestack/CaptureReport.sh`를 실행합니다. 필요한 패키지는 내장된 로컬 저장소에서 준비하며, 실행할 때마다 현장 설정을 터미널에서 입력받습니다.
+
+Linux 대화형 설정은 구성 유형을 고른 뒤 실행 장비의 `/etc/os-release`에서 `PRETTY_NAME`을 읽습니다. 대소문자 구분 없이 Europa를 찾으면 `[1]`, Diplo를 찾으면 `[2]`를 제안합니다. Enter를 누르면 제안한 버전이 선택되며, 번호를 입력하면 그 선택이 우선합니다. 파일을 읽을 수 없거나 두 이름이 모두 있거나 모두 없으면 직접 선택합니다. JSON을 지정해 실행할 때는 파일의 설정을 사용합니다.
 
 ABLESTACK OS에서는 `aspkg -Uvh`로 RPM을 설치합니다. 실행 스크립트는 설치된 패키지를 `aspkg`로 확인하고 누락된 패키지를 `aspm`으로 설치합니다. 명령이 필요하지만 찾을 수 없으면 해당 명령의 이름을 표시하고 중단합니다.
 
-Rocky Linux 9.8 기반은 `1.4.5-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.5-1.el9_9` RPM을 사용합니다.
+Rocky Linux 9.8 기반은 `1.4.17-1.el9_8` RPM을 사용합니다. 누락된 의존성을 채우기 위해 기존 glibc, Python 등 설치된 패키지의 버전 변경이나 제거가 필요하면 설치를 중단합니다. Rocky Linux 9.9 기반은 `1.4.17-1.el9_9` RPM을 사용합니다.
 
 관리 PC에서 대상 주소에 접속할 수 있어야 합니다. Python 3.9 이상, curl, Chromium 또는 Google Chrome, 호환되는 ChromeDriver가 필요합니다. 별도의 pip 패키지나 Microsoft Office는 필요하지 않습니다.
 
-RPM으로 설치한 도구는 `root`와 일반 사용자 모두 실행할 수 있습니다. `root`로 실행하면 설정·보고서는 `root` 권한으로 저장되고, ChromeDriver와 브라우저는 `ablestack-capture` 시스템 계정으로 실행됩니다. 브라우저 실행 파일을 직접 지정할 때는 이 계정도 읽고 실행할 수 있는 경로를 사용하세요.
+RPM으로 설치한 도구는 `root`와 일반 사용자 모두 실행할 수 있습니다. `root`로 실행하면 보고서는 `root` 권한으로 저장되고, ChromeDriver와 브라우저는 `ablestack-capture` 시스템 계정으로 실행됩니다. RPM은 내장 Chromium과 ChromeDriver의 버전을 확인한 다음 캡처합니다.
 
 일반 Rocky Linux에서 소스를 직접 실행할 때 필요한 패키지 설치 예시입니다. 이 방법은 EPEL 저장소에 접속할 수 있는 환경에서 사용합니다.
 
@@ -68,67 +71,84 @@ chromedriver --version
 chromium-browser --version
 ```
 
-폐쇄망에서는 배포용 RPM에 포함된 Chromium과 ChromeDriver를 사용합니다. 별도로 설치한 브라우저와 드라이버를 지정하려면 아래 환경 변수를 사용합니다. 보고서 템플릿은 `Noto Sans CJK KR`을 사용합니다. 한글이 제대로 표시되지 않으면 캡처 PC와 보고서를 열거나 변환하는 PC의 한글 글꼴을 확인합니다.
+RPM 설치본은 배포 파일에 포함된 Chromium과 ChromeDriver를 사용합니다. 소스에서 Python CLI를 직접 실행할 때 브라우저와 드라이버를 지정하려면 아래 환경 변수를 사용합니다. 보고서 템플릿은 `Noto Sans CJK KR`을 사용합니다. 한글이 제대로 표시되지 않으면 캡처 PC와 보고서를 열거나 변환하는 PC의 한글 글꼴을 확인합니다.
 
 ```bash
 export CHROME_BIN=/path/to/chrome
 export CHROMEDRIVER=/path/to/chromedriver
 ```
 
-## 현장 JSON 작성
+## 고급 설정 파일을 직접 지정하는 경우
 
-저장소를 내려받은 뒤 프로젝트 폴더에서 구성에 맞는 예시를 복사합니다. 아래는 HCI 예시입니다.
+화면 선택자나 별도 대시보드 URL을 지정할 때는 구성에 맞는 예시를 직접 복사해 사용할 수 있습니다. 아래는 HCI 예시입니다.
 
 ```bash
-install -m 600 hci.example.json site.json
-vi site.json
+install -m 600 hci.example.json capture-settings.json
+vi capture-settings.json
 ```
 
-VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니다. 예시 IP는 문서용 주소입니다. 캡처할 장비의 실제 주소로 바꿉니다. `CHANGE_ME`는 실제 비밀번호로 변경합니다.
+VM은 `vm.example.json`, Standalone은 `standalone.example.json`을 사용합니다. 예시 IP는 캡처할 장비의 주소로 바꾸고, 비밀번호는 각 계정의 `password_env`에 지정한 환경 변수로 제공합니다.
+
+Windows에서는 `.\CaptureReport.exe --config .\capture-settings.json`으로 직접 지정한 파일을 사용합니다. 포트를 생략한 IP 항목에는 기본 포트를 적용합니다.
 
 | 항목 | 입력 방법 |
 |---|---|
 | `project` | 표지의 `<작업명> 구축 완료 보고서`에 들어갈 작업명입니다. |
 | `operator` | 표지에 표시할 작업자입니다. 명령줄의 `--operator`로 이번 보고서의 작업자를 지정할 수 있습니다. |
-| `overview` | 선택 항목. 결과서 **1. 기본 개요**에 넣을 `schedule`(일정), `location`(장소), `workers`(작업자 문자열 배열, 6개 이하)입니다. `workers`가 없으면 `operator`를 사용합니다. |
+| `overview` | 선택 항목. PowerPoint 구축결과서 **1. 기본 개요**에 넣을 `schedule`(일정), `location`(장소), `workers`(작업자 문자열 배열, 6개 이하)입니다. `workers`가 없으면 `operator`를 사용하고, 값이 없으면 빨간 `(작성 필요)`로 표시됩니다. |
+| `ablestack_version` | `Europa`를 선택하면 Mold 로그인과 캡처에 HTTPS `18443`을 사용합니다. `Diplo`에서는 접속 방식과 포트를 지정할 수 있습니다. |
 | `deployment_type` | `hci`, `vm`, `standalone` 중 하나입니다. |
 | `network_mode` | Windows EXE의 패키지 준비 방식입니다. `offline`은 폐쇄망, `online`은 인터넷 연결입니다. |
 | `windows_version` | Windows EXE의 브라우저 호환성 모드입니다. 문자열 `"auto"`, `"10"`, `"11"` 중 하나입니다. |
-| `accounts` | 계정 이름마다 `username`과 `password`를 입력합니다. 비밀번호에 큰따옴표 또는 역슬래시가 있으면 JSON 규칙에 맞게 이스케이프합니다. |
+| `accounts` | 계정 이름마다 `username`과 비밀번호를 제공할 환경 변수 이름인 `password_env`를 지정합니다. |
 | `hosts` | 호스트마다 항목을 하나씩 추가합니다. 각 항목의 `name`은 보고서에 표시합니다. |
-| `ip` 또는 `url` | IP만 입력하면 표 아래 기본 주소를 사용합니다. `url`을 입력하면 해당 주소를 우선 사용합니다. |
+| `ip` 또는 `url` | IP만 입력하면 표 아래 기본 주소를 사용합니다. `url`을 입력하면 해당 주소를 우선 사용합니다. Europa의 Mold는 입력한 주소의 호스트와 경로를 유지하고 접속 방식과 포트를 HTTPS `18443`으로 고정합니다. |
 | `port` | 1~65535 사이의 정수입니다. 생략하면 서비스 기본 포트를 사용합니다. 전체 `url`을 쓰는 경우에는 URL 안에서 포트를 지정합니다. |
-| `scheme` | `http` 또는 `https`입니다. 생략하면 서비스 기본값을 사용합니다. 보안 설정으로 Mold를 HTTPS로 바꾼 현장은 `services.mold`에 `"scheme": "https"`와 현장의 `port`를 지정합니다. 전체 `url`을 쓰는 경우에는 URL 안에서 지정합니다. |
 | `ccvm_ip` | 생략하면 Mold의 주소를 CCVM 주소로 사용합니다. `services.wall`에 주소를 생략하면 이 CCVM 주소와 Wall 포트로 접속합니다. |
 | `account` | 사용할 `accounts` 키입니다. 생략하면 종류별로 `cockpit`, `glue`, `mold`, `wall`을 사용합니다. |
 | `services` | 구성별 공통 대시보드를 입력합니다. Glue는 활성 대시보드 주소나 VIP, Mold와 Wall은 CCVM의 각 서비스 주소를 사용합니다. |
 | `timeout_seconds` | 화면 이동 또는 조건 한 단계의 최대 대기 시간입니다. 기본값은 45초입니다. 대상 객체에 지정하면 그 대상에 우선 적용합니다. |
 | `settle_seconds` | 대상 요소가 표시된 뒤 그래프가 그려질 시간을 추가합니다. 각 대상에 초 단위로 지정합니다. |
 
+### Europa Mold 주소 보정
+
+설정 파일의 최상위에 `"ablestack_version": "Europa"`가 있으면 Mold의 접속 방식과 포트를 HTTPS `18443`으로 고정합니다. 예를 들어 `http://192.0.2.30:18080/client/`로 입력해도 `https://192.0.2.30:18443/client/`로 접속합니다. 같은 호스트의 로그인 주소와 모든 Mold 캡처 주소에 적용합니다. Cube·Glue·Wall의 포트 설정은 유지합니다. 설정 파일이나 Cockpit 양식의 값은 변경하지 않습니다.
+
+`ablestack_version` 항목이 없는 예전 설정 파일에는 기존 호환 규칙을 적용합니다. Cube가 한 대 이상이고 모두 포트 `19090`을 쓰며, Mold에 기존 HTTP `18080/client/` 주소 또는 접속 방식 없이 IP와 포트 `18080`만 지정한 경우 HTTPS `18443`으로 보정합니다. 그 밖의 사용자 지정 주소는 유지합니다. 실행 전 `--check`로 접속 주소를 확인하세요.
+
 ### 설치 상세 캡처
+
+- Cube는 별도 브라우저 세션에서 한국어를 요청하고 Cockpit 언어 쿠키를 설정합니다. 콘솔 언어 설정과 별개입니다.
+- Cube의 `/ablestack`에서 클러스터 요약과 상태 카드가 함께 보이는 Europa 화면을 감지합니다. 요약이 접혀 있으면 펼치고, 이미 열려 있으면 그대로 둡니다. Diplo와 구축 중인 배포 화면처럼 두 영역이 없는 경우에는 기존대로 한 장을 저장합니다.
+- 보이는 카드 중 하나 이상에 실제 상태값이 표시될 때까지 기다립니다. 모든 카드가 ‘확인 중’이면 계속 기다립니다. 일부 카드만 새로고침 중이면 최대 2초 더 기다린 뒤 현재 상태를 담습니다. 화면 전체의 로딩 표시와 `selectors.busy` 조건도 확인합니다.
+- 요약은 제품 정보가 잘 읽히도록 폭을 줄여 찍습니다. 상태 카드는 노드 목록이 보이도록 원래 폭을 사용하고, 아래쪽 카드가 잘리지 않도록 높이를 조절합니다. 각 영역의 위치와 크기가 안정되면 해당 영역만 저장하고, 성공하거나 실패한 뒤에는 원래 화면 크기로 복구합니다.
+- Glue는 로그인 직후 `#/dashboard` 또는 `#/overview`가 열렸다면 해당 화면을 확인합니다. 경로가 맞지 않거나 화면 요소를 찾지 못하면 대기 시간 안에서 다른 경로를 한 번 더 시도합니다. 목록 화면에는 이 전환을 적용하지 않습니다.
 
 - `capture_details`가 `true`이면 각 호스트와 서비스에 한 번씩 로그인하고 같은 세션에서 여러 화면을 캡처합니다. Cube와 Mold, Glue의 화면 주소는 각 대상의 IP 또는 URL을 기준으로 생성합니다.
 - Mold·Glue 목록은 화면의 페이지당 표시 개수를 사용합니다. 한 페이지가 화면 높이를 넘으면 상단과 하단을 각각 브라우저 화면 전체로 캡처합니다. 하단에는 표의 원래 열 제목과 마지막 행, 합계, 페이지 번호가 들어가며 실제 페이지 컨트롤은 표 아래에 표시합니다. 목록이 두 화면을 넘으면 처음과 끝에 해당하는 화면을 저장합니다. 분할 PNG는 `Mold-가상머신-01-상단.png`, `Mold-가상머신-01-하단.png`처럼 저장하며 PPTX에도 같은 페이지 번호와 위치를 표시합니다. 다음 페이지는 현재 페이지의 캡처가 끝난 뒤 엽니다.
 - Mold의 물리 네트워크 목록은 Zone 다음에 캡처합니다. 목록에서 확인한 각 물리 네트워크의 트래픽 유형(Guest, Management, Public, Storage) 중 화면에 있는 유형만 엽니다. 상세 제목과 PNG 파일명에는 물리 네트워크 이름과 트래픽 유형이 들어갑니다. 페이지가 나뉘면 페이지 번호와 상단·하단도 기록합니다.
-- Mold의 이미지 메뉴는 템플릿 다음에 ISO 목록을 캡처합니다. ISO 목록도 다른 Mold 목록과 같이 페이지별로 저장하며, PNG 파일명은 `Mold-ISO.png`처럼 저장합니다.
 - `master_host`에 `hosts`에 입력한 마스터 호스트의 `name`을 지정합니다. CCVM은 이 호스트에서 `ssh ccvm`으로 접속해 수집합니다. HCI의 SCVM은 `hosts` 순서대로 첫 번째 호스트에서 `ssh scvm1`, 두 번째에서 `ssh scvm2`, 세 번째에서 `ssh scvm3`처럼 접속합니다. 이전 설정의 `hosts[].scvm_ssh` 값은 무시합니다. `services.glue`에는 활성 Glue 대시보드의 IP나 VIP와 웹 계정 참조를 넣습니다.
-- 터미널 캡처는 Cube Cockpit에서 `uname -r`, `aspkg -qa | grep cloudstack`, `aspkg -qa | grep ca-certificate`를 실행하고 세 결과를 한 화면에 담습니다. SCVM·CCVM은 해당 Cube 계정의 SSH 설정을 사용하며, 비밀번호나 호스트 키 확인 입력 없이 접속할 수 있어야 합니다. 패키지 조회에 일치하는 결과가 없으면 터미널에 표시합니다.
+- Cube·SCVM·CCVM 터미널에서 `uname -r`, `aspkg -qa | grep cloudstack`, `aspkg -qa | grep ca-certificate`, `java --version`을 실행하고 결과를 한 화면에 담습니다. 패키지 조회에 일치하는 결과가 없거나 Java 버전을 확인할 수 없으면 터미널에 표시합니다. SCVM·CCVM은 해당 Cube 계정의 SSH 설정을 사용하며, 비밀번호나 호스트 키 확인 입력 없이 접속할 수 있어야 합니다.
+- Diplo에서는 `/system/terminal`을 직접 열어 셸 입력을 기다립니다. 입력이 준비되지 않을 때만 Cockpit 메뉴를 시도하고, 터미널 프레임에서 명령 출력과 완료를 확인합니다. Cube·SCVM·CCVM은 각각 새 셸에서 조회합니다. 실패 원인은 콘솔과 `results.json`에서 확인할 수 있습니다.
+- Rocky Linux RPM의 내장 Chromium에서는 첫 Cockpit 세션에서 WebGL2를 검사합니다. 기본 렌더러로 초기화할 수 없으면 브라우저를 소프트웨어 렌더러로 다시 열고, 성공한 설정을 이후 Cockpit 세션에 적용합니다.
 - Wall의 상세 캡처는 `services.wall`의 주소와 포트에서 종합 대시보드, 호스트 종합현황, 가상머신 종합현황을 엽니다. 호스트 IP와 Cube 포트는 `hosts`에서 가져옵니다. CCVM 지표 주소는 Mold의 호스트 주소를 기본으로 사용하며, 별도 IP가 필요하면 최상위 `ccvm_ip`를 입력합니다. 가상머신 종합현황의 기본 경로는 `/d/fec03xz3etj40e/6aa8fea`이며 그룹과 가상머신 모두 `$__all`로 조회합니다. 현장별 대시보드는 `services.wall.dashboards`의 `overview`, `hosts`, `vms`에 `/d/UID/이름`으로 지정할 수 있습니다.
 
-**IP만 입력했을 때의 기본 주소**
+**JSON에서 IP만 지정했을 때의 기본 주소 (Europa)**
 
 | 대상 | 기본 주소 |
 |---|---|
 | Cube Cockpit | `https://호스트IP:19090/` |
 | Glue | `https://SCVM-IP:18443/` |
-| Mold | `http://CCVM-IP:18080/client/` |
+| Mold | `https://CCVM-IP:18443/client/` |
 | Wall | `https://CCVM-IP:18081/` (로그인 `/login`) |
 
-Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. Mold를 HTTPS로 바꾼 현장은 설정 화면의 `Mold에 HTTPS로 접속할까요?`에 `y`를 입력하거나 `"scheme": "https"`를 지정합니다. 이때 주소는 `https://CCVM-IP:포트/client/`가 됩니다. 현장 포트가 다르면 `port`를 지정합니다. 스킴이나 경로까지 바꾸려면 전체 `url`을 입력합니다. 사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
+HCI·VM·Standalone 예제는 모두 Europa 기준입니다. Diplo에서는 먼저 `"ablestack_version": "Diplo"`로 바꾸세요. Mold의 `url`을 `http://CCVM-IP:8080/client/`처럼 지정하거나 `ip`와 함께 `"scheme": "http"`, `"port": 8080`을 입력합니다. IP와 `8080` 포트만 입력하면 HTTP를 사용하며, HTTP를 지정하고 포트를 생략하면 `8080`을 사용합니다. HTTPS를 사용하는 Diplo 현장은 `https`와 해당 포트를 지정하세요. 다른 서비스도 [버전별 기본 포트](../README.md#기본-접속-포트)를 참고해 설정하세요.
+
+사설 CA를 사용하는 경우 관리 PC의 Chromium이 해당 CA를 신뢰하도록 설정합니다. 시험 대상에 한해 `"allow_untrusted_tls": true`로 해당 브라우저 세션의 인증서 검사를 완화할 수 있습니다.
 
 **호스트별 포트, 화면, 계정이 다른 경우**
 
-다음은 `hosts` 배열의 항목 하나입니다. `accounts`에 `cube02` 계정을 추가합니다. ABLESTACK 플러그인 화면을 캡처하려면 브라우저에서 해당 메뉴를 연 뒤 주소창의 URL을 입력합니다. 아래 예시는 Cockpit의 `/ablestack` 메뉴를 엽니다. 현재 플러그인에서는 초기 상태 확인 안내가 실제 상태 요약으로 바뀌면 캡처합니다.
+다음은 `hosts` 배열의 항목 하나입니다. `accounts`에 `cube02` 계정을 추가합니다. ABLESTACK 플러그인 화면을 캡처하려면 브라우저에서 해당 메뉴를 연 뒤 주소창의 URL을 입력합니다. 아래 예시는 Cockpit의 `/ablestack` 메뉴를 엽니다. 기본 설정으로 [Diplo와 Europa의 화면을 구분합니다](#설치-상세-캡처).
 
 ```json
 {
@@ -156,9 +176,9 @@ Mold의 기본 주소는 HTTP이고 Wall은 HTTPS입니다. Mold를 HTTPS로 바
 }
 ```
 
-**비밀번호를 파일에서 분리하는 경우**
+**고급 설정의 비밀번호 입력**
 
-계정의 `password` 대신 `password_env`로 실행 환경 변수의 이름을 지정할 수 있습니다. 두 필드 중 하나만 사용합니다.
+`password_env`에 지정한 변수를 실행 전에 설정합니다. 아래 예시는 Bash에서 비밀번호를 화면에 표시하지 않고 입력받습니다.
 
 ```json
 {"username": "cube-admin", "password_env": "CUBE_REPORT_PASSWORD"}
@@ -173,18 +193,18 @@ export CUBE_REPORT_PASSWORD="$(python3 -c 'from getpass import getpass; print(ge
 RPM을 설치했다면 보고서를 저장할 폴더에서 다음 명령을 사용합니다. `--check`는 로그인 없이 설정과 캡처 대상을 확인합니다. 실행에 필요한 패키지가 빠졌다면 스크립트가 먼저 내장 저장소에서 설치합니다.
 
 ```bash
-ablestack-capture-report site.json --check
-ablestack-capture-report site.json --out ./output
+ablestack-capture-report capture-settings.json --check
+ablestack-capture-report capture-settings.json --out ./output
 ```
 
 소스 폴더에서 직접 실행할 때는 다음 명령을 사용합니다.
 
 ```bash
 # 실제 로그인 없이 구성과 캡처 대상을 확인합니다.
-python3 capture_report.py site.json --check
+python3 capture_report.py capture-settings.json --check
 
-# 로그인하고 화면별 PNG와 PPTX 보고서를 만듭니다.
-python3 capture_report.py site.json --out ./output
+# 로그인하고 원본 PNG, Word와 PowerPoint 보고서를 만듭니다.
+python3 capture_report.py capture-settings.json --out ./output
 ```
 
 실행할 때마다 별도 폴더가 생성됩니다.
@@ -192,21 +212,39 @@ python3 capture_report.py site.json --out ./output
 | 출력물 | 내용 |
 |---|---|
 | `output/<실행번호>/screenshots/*.png` | 캡처에 성공한 원본 화면입니다. 파일명 예시는 `Cube#1-개요.png`, `Glue-물리디스크.png`, `Mold-요약.png`입니다. |
-| `output/<실행번호>/report.pptx` | 구축결과서 형식입니다. 표지, 기본 개요, 일정계획, 아키텍처 구성도, 구성 계획(HW·NW·IP) 다음에 `설치 현황(SW)` 캡처 슬라이드가 이어지며, 실패한 화면에는 실패 사유가 표시됩니다. |
+| `output/<실행번호>/report.pptx` | 구축결과서 형식입니다. 표지, 기본 개요, 일정계획, 아키텍처 구성도, 구성 계획(HW·NW·IP), 구축 구성 및 캡처 항목 다음에 `설치 현황(SW)` 캡처 슬라이드가 이어집니다. 캡처 아래에 확인 항목, 대상 주소, 기록 시각이 표시되고, 실패한 화면에는 사유가 표시됩니다. |
+| `output/<실행번호>/report.docx` | A4 표지, 화면별 확인 목적, 번호가 붙은 원본 캡처, 실패 사유와 현장 증빙이 들어 있습니다. |
 | `output/<실행번호>/results.json` | 대상별 성공 여부, 시각, PNG 상대 경로 또는 실패 사유를 기록합니다. |
 | `output/<실행번호>/evidence/*.png` | `verification_evidence`에 등록한 현장 증빙 PNG의 사본입니다. |
 
-종료 코드는 모두 성공하면 `0`, 실패한 대상이 있는 보고서를 생성하면 `1`, 설정 또는 출력 오류가 발생하면 `2`입니다. 주소는 스킴, 호스트, 포트까지만 기록합니다. 로그인 자격 증명과 URL의 경로, 쿼리 및 해시는 메타데이터에서 제외합니다. 원본 PNG에는 브라우저 화면에 표시된 정보가 들어갑니다.
+**Europa에서 두 장이 저장되는 경우** 콘솔에는 같은 진행 번호가 두 번 표시됩니다. `results.json`의 `targets`에는 다음 두 건을 각각 기록합니다. 목록의 페이지 번호나 상단·하단 표시는 붙지 않습니다. 대화형 실행과 기본 선택자로 `/ablestack` 주소를 직접 지정한 경우에 같은 규칙을 적용합니다.
 
-v1.4.2부터 캡처 및 추가 증빙 슬라이드 하단의 그림 캡션과 작업 결과 영역을 제거했습니다. [보고서 예시](../README.md#보고서-예시)
+| `screen` | 첫 번째 호스트의 PNG | 보고서 제목 예시 |
+| --- | --- | --- |
+| ABLESTACK 클러스터 요약 | `Cube#1-ABLESTACK-클러스터요약.png` | ablecube1 ABLESTACK 클러스터 요약 |
+| ABLESTACK 상태 카드 | `Cube#1-ABLESTACK-상태카드.png` | ablecube1 ABLESTACK 상태 카드 |
+
+종료 코드는 모두 성공하면 `0`, 실패한 대상이 있는 보고서를 생성하면 `1`, 설정 또는 출력 오류가 발생하면 `2`입니다. 기본 대상 주소인 `endpoint`는 접속 방식, 호스트, 포트만 표시합니다. 실패 시 `results.json`의 `failure_stage`와 콘솔의 대괄호 안에 실패 단계가 표시됩니다.
+
+| 단계 | 확인할 내용 |
+| --- | --- |
+| `startup` · `login` | 브라우저 준비, 계정 설정, 로그인 주소와 인증 상태 |
+| `navigation` · `route` | 화면으로 이동할 수 있는지, 실제로 열린 경로가 맞는지 |
+| `ready` | 화면에 필요한 제목이나 데이터가 표시됐는지 |
+| `terminal` · `traffic` · `pagination` | 터미널, 네트워크 트래픽 유형, 목록 페이지 전환 |
+| `screenshot` | PNG 저장 전 이미지 생성과 검증 |
+
+실패 시 브라우저에서 확인한 같은 사이트의 주소만 `actual_url`에 남깁니다. 알려진 화면 경로만 표시하고 쿼리, 사용자 지정 경로, 인증 정보와 임의의 해시 값은 제외합니다. 연결 자체가 끊겼거나 다른 사이트로 이동했다면 이 필드가 없을 수 있습니다. 이때 콘솔에는 원래 대상 주소가 표시됩니다. 원본 PNG에는 브라우저 화면에 표시된 정보가 들어갑니다.
+
+두 보고서 모두 표지 다음에 구성 요소, 장비명, IP, 포트, 캡처 항목을 담은 **구축 구성 및 캡처 항목** 표를 표시합니다. 여러 호스트가 있으면 Cube 구성 요소 셀을 병합합니다. Glue는 HCI에서만 표시되며, SCVM 터미널은 캡처가 완료되면 해당 Cube의 캡처 항목에 들어갑니다. PowerPoint 표가 한 슬라이드에 들어가지 않으면 열 제목을 반복해 다음 슬라이드에 이어서 표시합니다. [보고서 예시](../README.md#보고서-예시)
 
 ## 현장 시험 사진 추가
 
-HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스트는 작업자가 현장에서 직접 수행합니다. 시험이 끝나면 `report.pptx`를 PowerPoint로 열고 결과를 보고서에 직접 작성하세요.
+HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스트는 작업자가 현장에서 직접 수행합니다. 시험이 끝나면 사용할 Word 또는 PowerPoint 보고서에 결과를 직접 작성하세요.
 
 시험 중 찍은 사진을 보고서 생성 시 함께 넣으려면 `verification_evidence`에 PNG를 등록합니다. 등록 순서대로 사진 한 장당 슬라이드 한 장이 추가됩니다.
 
-아래 배열을 현장 `site.json`의 최상위 객체에 추가합니다. `png`의 상대 경로는 `site.json`을 기준으로 해석합니다. `note`에는 실제 관찰 결과나 시험 단계를 입력할 수 있습니다. `category`는 `설치`, `네트워크 이중화`, `물리 전원 케이블 이중화`, `HA(고가용성)` 중 하나입니다.
+아래 배열을 직접 지정할 설정 파일의 최상위 객체에 추가합니다. `png`의 상대 경로는 그 설정 파일이 있는 폴더를 기준으로 해석합니다. `note`에는 실제 관찰 결과나 시험 단계를 입력할 수 있습니다. `category`는 `설치`, `네트워크 이중화`, `물리 전원 케이블 이중화`, `HA(고가용성)` 중 하나입니다.
 
 ```json
 "verification_evidence": [
@@ -230,7 +268,9 @@ HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스�
 
 | 증상 | 확인할 항목 |
 |---|---|
-| Cube 개요 대신 ABLESTACK 메뉴가 필요합니다. | `hosts[].url`에 해당 메뉴의 실제 URL을 입력하고 `selectors.ready`에 해당 메뉴의 상태값 요소를 지정합니다. Cockpit은 상위 문서와 보이는 1단계 iframe을 검사합니다. `selectors.frame`을 입력하면 일치하는 iframe 안에서만 준비 조건을 확인합니다. |
+| Cube 개요 대신 ABLESTACK 메뉴가 필요합니다. | 단일 화면 설정에서 `hosts[].url`에 해당 메뉴의 실제 URL을 입력합니다. `/ablestack`에는 별도 `selectors.ready` 설정이 필요 없습니다. Cockpit은 상위 문서와 보이는 1단계 iframe을 검사합니다. `selectors.frame`을 입력하면 일치하는 iframe 안에서만 준비 조건을 확인합니다. |
+| Europa의 ABLESTACK 메뉴에서 시간 초과가 발생합니다. | 같은 계정으로 해당 호스트의 Cube에 접속하세요. `[route]`이면 메뉴 권한과 `/ablestack` 경로를 확인하세요. `[ready]`이면 배포 단계의 제목이나 요약 아래의 실제 상태값이 보이는지 확인하세요. |
+| 요약과 카드가 한 장으로 나오거나 잘린다는 오류가 표시됩니다. | 콘솔에서 v1.4.17을 확인한 뒤 같은 계정으로 요약을 펼쳐 그 아래 상태 카드가 표시되는지 확인하세요. 단일 화면 설정에서 별도 `selectors.ready`를 지정했다면 이 항목을 빼고 기본 선택자로 다시 실행해 보세요. |
 | 로그인 입력란이나 버튼을 찾지 못합니다. | 일반 로그인 폼인지 확인합니다. 브라우저 개발자 도구로 아이디·비밀번호·버튼 요소를 확인한 뒤 `selectors.user`, `password`, `submit`에 CSS 선택자를 입력합니다. |
 | Mold 도메인이 필요합니다. | `services.mold.domain`에 도메인 값을 입력합니다. 입력란이 다른 버전에서는 `selectors.domain`도 지정합니다. |
 | 로그인 후 화면이 계속 실패합니다. | `url`에 목표 화면의 실제 주소, `login_url`에 같은 사이트의 로그인 페이지를 입력합니다. 두 주소의 스킴, 호스트, 포트가 같아야 합니다. Glue가 다른 SCVM으로 넘기면 실제 활성 주소를 입력합니다. |
@@ -256,10 +296,15 @@ HA(고가용성), 네트워크 이중화, 전원 이중화 같은 기능 테스�
 ## 관리 PC 기능 시험
 
 ```bash
+python3 -m unittest -v
 python3 selftest.py
 ```
 
 로컬 시험용 로그인 페이지에 실제 브라우저로 접속합니다. HCI 3호스트 전체 성공 및 두 번째 호스트 인증 실패, VM·Standalone 2호스트, HCI 공통 대시보드 전용, 접속 오류와 로딩 시간 초과를 시험합니다. iframe의 상태값과 Wall 그래프가 표시된 시점의 PNG를 검사합니다. 대상별 실패 사유, 인증 정보 제외, PPTX 장수와 이미지 비율, 현장 제출 증빙 첨부, 하단 캡션과 작업 결과 영역 제거를 검증합니다. 결과는 `selftest-output/`에 저장합니다.
+
+언어 요청, Europa 대시보드, Glue 경로 전환과 실패 진단은 `python3 selftest.py --case dashboards`로 시험합니다. 접힌 요약과 펼친 요약에서 각각 PNG 두 장이 생성되는지, 아래쪽 카드까지 들어가는지, 파일명과 제목이 맞는지 검사합니다. 캡처가 실패한 경우에도 화면 크기가 복구되는지 확인합니다. Playwright를 사용하는 경우 `--playwright`를 덧붙입니다.
+
+터미널만 시험하려면 `python3 selftest.py --case terminal`을 실행합니다. 주소를 직접 여는 경로와 Cockpit 메뉴로 다시 시도하는 경로에서 Cube·SCVM·CCVM의 Java 조회 명령과 화면 캡처를 확인합니다. Rocky Linux 9.9 RPM 빌드에서는 추가로 실제 Cockpit 터미널에서 소프트웨어 렌더러와 Java 조회를 검사합니다.
 
 ## EXE에 포함된 외부 구성 요소
 

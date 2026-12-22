@@ -6,21 +6,22 @@
     "workers": ["제조사 : 작업자 이름", "파트너사 : 작업자 이름"]
   },
   "deployment_type": "vm",
+  "ablestack_version": "Europa",
   "capture_details": true,
   "master_host": "Cube 01",
   "timeout_seconds": 45,
   "accounts": {
     "cockpit": {
       "username": "cube-admin",
-      "password": "CHANGE_ME"
+      "password_env": "CUBE_REPORT_PASSWORD"
     },
     "mold": {
       "username": "admin",
-      "password": "CHANGE_ME"
+      "password_env": "MOLD_REPORT_PASSWORD"
     },
     "wall": {
       "username": "admin",
-      "password": "CHANGE_ME"
+      "password_env": "WALL_REPORT_PASSWORD"
     }
   },
   "hosts": [
@@ -38,7 +39,7 @@
   "services": {
     "mold": {
       "name": "Mold",
-      "url": "http://192.0.2.30:18080/client/",
+      "url": "https://192.0.2.30:18443/client/",
       "allow_untrusted_tls": false
     },
     "wall": {
