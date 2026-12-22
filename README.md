@@ -4,17 +4,17 @@ ABLESTACK 관리 화면을 캡처해 **Word와 PowerPoint 구축 완료 보고�
 
 ## 최신 배포 파일
 
-**v1.4.17**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.17 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.17)** · [전체 버전별 변경 사항](https://github.com/kinggodchan/ablestack-capture-report/releases)
+**v1.4.6**의 Windows EXE와 Linux RPM입니다. Linux는 ABLESTACK OS의 기반 버전이나 일반 Rocky Linux의 버전에 맞는 파일을 선택하세요. **[v1.4.6 릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.6)** · [전체 버전별 변경 사항](https://github.com/kinggodchan/ablestack-capture-report/releases)
 
 | 실행 환경 | 다운로드 | 설치·실행 가이드 |
 | --- | --- | --- |
-| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.17/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
-| Rocky Linux 9.8 기반 (x86_64) | [`1.4.17-1.el9_8` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.17/ablestack-capture-report-1.4.17-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
-| Rocky Linux 9.9 기반 (x86_64) | [`1.4.17-1.el9_9` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.17/ablestack-capture-report-1.4.17-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Windows 10 이상, Windows Server 2019 이상 (x64) | [CaptureReport.exe](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.6/CaptureReport.exe) | [Windows 처음 사용하기](docs/quickstart.md) |
+| Rocky Linux 9.8 기반 (x86_64) | [`1.4.17-1.el9_8` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.6/ablestack-capture-report-1.4.17-1.el9_8.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
+| Rocky Linux 9.9 기반 (x86_64) | [`1.4.17-1.el9_9` RPM](https://github.com/kinggodchan/ablestack-capture-report/releases/download/v1.4.6/ablestack-capture-report-1.4.17-1.el9_9.x86_64.rpm) | [Linux 설치 가이드](docs/rocky9.md) |
 
 Windows 10·11과 Windows Server 2022에서 실행을 확인했습니다. Windows Server 2019 등 그 밖의 지원 대상 버전은 해당 환경에서 실행 테스트가 필요합니다. 이번 버전의 검증 범위는 [릴리스 노트](https://github.com/kinggodchan/ablestack-capture-report/releases/tag/v1.4.17)에서 확인하세요.
 
-### v1.4.17에서 달라진 점
+### v1.4.6에서 달라진 점
 
 **PowerPoint 보고서가 구축결과서 형식으로 바뀌었습니다.** 표지 다음에 1. 기본 개요, 2. 일정계획, 3. 아키텍처 구성도, 4. 구성 계획(HW), 5. 구성 계획(NW), 6. 구성 계획(IP), 7. 구축 구성 및 캡처 항목이 오고, 8번부터 캡처 화면이 `N. 설치 현황(SW) - 1번 호스트 개요`, `Mold(클라우드센터) 대시보드` 같은 제목으로 이어집니다. Mold의 **이미지 > ISO** 목록도 템플릿 다음에 캡처합니다. [보고서 구성](#보고서-예시)
 
